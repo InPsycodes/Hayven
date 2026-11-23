@@ -183,4 +183,25 @@ test.describe("admin journey", () => {
     await gotoSettled(page, `/admin/accounts?q=${encodeURIComponent(s.parentA.email)}`);
     await expect(page.getByText(s.parentA.email).first()).toBeVisible();
   });
+
+  // The admin menu has more links than a phone screen (or a short laptop
+  // screen) is tall; every one of them, and log out, must still be reachable.
+  test("every admin menu link can be scrolled to on a phone and a short laptop", async ({ page }) => {
+    await signIn(page, s.admin.email, "/admin");
+
+    await page.setViewportSize({ width: 390, height: 640 });
+    await gotoSettled(page, "/admin/overview");
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const panel = page.locator("#staff-mobile-sidebar-panel");
+    const drawerLinks = panel.locator("nav a");
+    await drawerLinks.last().scrollIntoViewIfNeeded();
+    await expect(drawerLinks.last()).toBeInViewport();
+    await expect(panel.getByRole("button", { name: /log out/i })).toBeInViewport();
+
+    await page.setViewportSize({ width: 1280, height: 560 });
+    await page.keyboard.press("Escape");
+    const sideLinks = page.locator("aside nav a");
+    await sideLinks.last().scrollIntoViewIfNeeded();
+    await expect(sideLinks.last()).toBeInViewport();
+  });
 });

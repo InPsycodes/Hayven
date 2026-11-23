@@ -120,7 +120,7 @@ export function AdminSidebar({
             })}
           </nav>
         </div>
-        <div className="flex flex-col gap-3 border-t border-white/20 pt-4">
+        <div className="flex shrink-0 flex-col gap-3 border-t border-white/20 pt-4">
           <div className="flex items-center gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-canvas-white text-xs font-semibold text-rust-dark">
               {initialsFromName(session.name)}

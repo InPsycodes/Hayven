@@ -155,8 +155,10 @@ export function StaffMobileSidebar({
                   "linear-gradient(184deg, rgba(156,89,52,0.92) 0%, rgba(124,69,39,0.9) 78%)",
               }}
             >
-              <div className="flex flex-col gap-8">
-                <div className="flex items-center justify-between">
+              {/* The page behind is scroll-locked, so the link list scrolls
+                  itself: 18 admin links outgrow a phone screen. */}
+              <div className="flex min-h-0 flex-1 flex-col gap-8">
+                <div className="flex shrink-0 items-center justify-between">
                   <BrandMark />
                   <button
                     type="button"
@@ -167,7 +169,7 @@ export function StaffMobileSidebar({
                     <IconX size={22} stroke={1.75} />
                   </button>
                 </div>
-                <nav className="flex flex-col gap-1">
+                <nav className="-mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain px-1">
                   {items.map((item, i) => (
                     <div key={item.href} className="flex flex-col">
                     {item.group && (i === 0 || items[i - 1].group !== item.group) && (
@@ -200,7 +202,7 @@ export function StaffMobileSidebar({
                   ))}
                 </nav>
               </div>
-              <div className="flex flex-col gap-3 border-t border-white/20 pt-4">
+              <div className="mt-4 flex shrink-0 flex-col gap-3 border-t border-white/20 pt-4">
                 <div className="flex items-center gap-3">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-canvas-white text-xs font-semibold text-rust-dark">
                     {initialsFromName(userName)}
