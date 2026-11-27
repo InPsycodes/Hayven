@@ -699,6 +699,9 @@ export async function setUserAccountStatus(
     entityId: userId,
   });
 
+  // A suspended therapist must leave search now, not when the 2-minute
+  // discovery cache next expires (and a reactivated one should come back).
+  revalidateDiscoveryCache();
   revalidatePath("/admin/accounts");
   return { ok: true };
 }
@@ -809,6 +812,7 @@ export async function offboardTherapist(
     metadata: { ...result },
   });
 
+  revalidateDiscoveryCache();
   revalidatePath("/admin/accounts");
   revalidatePath("/admin/users");
 
