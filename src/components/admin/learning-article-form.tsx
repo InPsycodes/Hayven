@@ -11,11 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ContentBlocks } from "@/components/learn/content-blocks";
 import { useSubmitGuard } from "@/hooks/use-submit-guard";
 import { BODY_SYNTAX_HELP, blocksToText, textToBlocks } from "@/lib/learning/blocks";
-import { START_POINTS, STAGES } from "@/lib/learning/taxonomy";
+import { FORMATS, START_POINTS, STAGES } from "@/lib/learning/taxonomy";
 import type { RealLearningArticle, RealLearningCategory, LearningAudience } from "@/lib/learning/queries";
 import { createLearningArticle, updateLearningArticle, type LearningArticleInput } from "@/lib/learning/actions";
 
 const NO_START = "none";
+const NO_FORMAT = "none";
 
 export function LearningArticleForm({
   article,
@@ -39,6 +40,7 @@ export function LearningArticleForm({
   const [reviewedOn, setReviewedOn] = useState(article?.reviewedOn ?? "");
   const [nextReviewOn, setNextReviewOn] = useState(article?.nextReviewOn ?? "");
   const [sourcesText, setSourcesText] = useState((article?.sources ?? []).join("\n"));
+  const [format, setFormat] = useState<string>(article?.format ?? NO_FORMAT);
   const [showPreview, setShowPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -65,6 +67,7 @@ export function LearningArticleForm({
       reviewedOn,
       nextReviewOn,
       sourcesText,
+      format: format === NO_FORMAT ? "" : format,
     };
     startTransition(async () => {
       const result = article ? await updateLearningArticle(article.id, input) : await createLearningArticle(input);
@@ -157,6 +160,24 @@ export function LearningArticleForm({
           </fieldset>
         </div>
       )}
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="format">Editorial format</Label>
+        <Select value={format} onValueChange={setFormat}>
+          <SelectTrigger className="w-full sm:max-w-sm" id="format">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_FORMAT}>No format label</SelectItem>
+            {FORMATS.map((f) => (
+              <SelectItem key={f.value} value={f.value}>
+                {f.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">Shown above the title. See the editorial style guide, section 4.</p>
+      </div>
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="title">Title</Label>

@@ -10,7 +10,7 @@ import { LearnCta } from "@/components/learn/learn-cta";
 import { ReadingProgress } from "@/components/learn/reading-progress";
 import { headingAnchors } from "@/lib/learning/blocks";
 import { readingLabel } from "@/lib/learning/reading";
-import { STAGES } from "@/lib/learning/taxonomy";
+import { STAGES, formatLabel } from "@/lib/learning/taxonomy";
 import {
   getRealLearningArticleBySlug,
   getRelatedLearningArticles,
@@ -104,6 +104,14 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               </>
             )}
           </nav>
+          {article.format && (
+            <Link
+              href={`/learn?format=${article.format}`}
+              className="w-fit text-xs font-semibold tracking-[0.16em] text-care-accent uppercase hover:text-care-ink"
+            >
+              {formatLabel(article.format)}
+            </Link>
+          )}
           <h1 className="max-w-3xl font-serif text-[1.85rem] leading-tight text-care-ink sm:text-4xl md:text-[2.75rem]">
             {article.title}
           </h1>

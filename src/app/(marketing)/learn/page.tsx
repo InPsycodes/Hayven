@@ -19,7 +19,15 @@ import {
 } from "@/components/learn/landing-sections";
 import { blocksPlainText } from "@/lib/learning/blocks";
 import { readingLabel } from "@/lib/learning/reading";
-import { START_POINTS, STAGES, isStage, isStartPoint, type LearnStartPoint } from "@/lib/learning/taxonomy";
+import {
+  START_POINTS,
+  STAGES,
+  formatLabel,
+  isFormat,
+  isStage,
+  isStartPoint,
+  type LearnStartPoint,
+} from "@/lib/learning/taxonomy";
 import {
   getRealLearningArticles,
   getRealLearningCategories,
@@ -29,7 +37,7 @@ import {
 } from "@/lib/learning/queries";
 
 interface LearnPageProps {
-  searchParams: Promise<{ category?: string; audience?: string; start?: string; stage?: string; q?: string }>;
+  searchParams: Promise<{ category?: string; audience?: string; start?: string; stage?: string; q?: string; format?: string }>;
 }
 
 const LEARN_TITLE = "Learning Center: Child Development Guides for Nigerian Families";
@@ -37,8 +45,8 @@ const LEARN_DESCRIPTION =
   "Trusted, therapist-reviewed guidance on child development: milestones, early signs, practical activities at home, and when to seek professional support.";
 
 export async function generateMetadata({ searchParams }: LearnPageProps): Promise<Metadata> {
-  const { category, audience, start, stage, q } = await searchParams;
-  const filtered = Boolean(category || audience || start || stage || q);
+  const { category, audience, start, stage, q, format } = await searchParams;
+  const filtered = Boolean(category || audience || start || stage || q || format);
   return {
     title: LEARN_TITLE,
     description: LEARN_DESCRIPTION,
@@ -74,6 +82,7 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
   const stage = audience === "parent" && isStage(params.stage) ? params.stage : undefined;
   const category = params.category && params.category !== "All" ? params.category : undefined;
   const q = params.q?.trim() ? params.q.trim().slice(0, 100) : undefined;
+  const format = isFormat(params.format) ? params.format : undefined;
 
   // A filtered view is a plain results page; the full landing only shows unfiltered.
   let filterLabel: string | undefined;
@@ -81,6 +90,9 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
   if (q) {
     results = results.filter((a) => matchesQuery(a, q));
     filterLabel = `Results for “${q}”`;
+  } else if (format) {
+    results = results.filter((a) => a.format === format);
+    filterLabel = formatLabel(format);
   } else if (start) {
     results = results.filter((a) => a.startPoint === start);
     filterLabel = START_POINTS.find((p) => p.value === start)!.label;

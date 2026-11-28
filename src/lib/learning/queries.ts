@@ -3,7 +3,14 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseStoredBody, type Block } from "./blocks";
-import { isStage, isStartPoint, type LearnStage, type LearnStartPoint } from "./taxonomy";
+import {
+  isFormat,
+  isStage,
+  isStartPoint,
+  type LearnFormat,
+  type LearnStage,
+  type LearnStartPoint,
+} from "./taxonomy";
 
 export type LearningAudience = "parent" | "therapist";
 
@@ -36,11 +43,15 @@ export interface RealLearningArticle {
   reviewedOn: string | null;
   nextReviewOn: string | null;
   sources: string[];
+  /** Editorial format label (0116); null when unassigned. */
+  format: LearnFormat | null;
 }
 
 const LEGACY_COLUMNS =
   "id, slug, audience, category_id, title, excerpt, body, read_time, reviewed_by, image_url, featured, status, published_at, learning_categories(name)";
-const ARTICLE_COLUMNS = `${LEGACY_COLUMNS}, start_point, stages, reviewer_credentials, reviewed_on, next_review_on, sources`;
+const V0115_COLUMNS = `${LEGACY_COLUMNS}, start_point, stages, reviewer_credentials, reviewed_on, next_review_on, sources`;
+/** Newest first: each step back drops the columns of one unapplied migration. */
+const COLUMN_SETS = [`${V0115_COLUMNS}, format`, V0115_COLUMNS, LEGACY_COLUMNS];
 
 type ArticleRow = {
   id: string;
@@ -64,6 +75,8 @@ type ArticleRow = {
   reviewed_on?: string | null;
   next_review_on?: string | null;
   sources?: unknown;
+  // Absent until migration 0116 is applied.
+  format?: string | null;
 };
 
 function mapArticleRow(row: ArticleRow): RealLearningArticle {
@@ -88,20 +101,24 @@ function mapArticleRow(row: ArticleRow): RealLearningArticle {
     reviewedOn: row.reviewed_on ?? null,
     nextReviewOn: row.next_review_on ?? null,
     sources: Array.isArray(row.sources) ? row.sources.filter((s): s is string => typeof s === "string" && !!s.trim()) : [],
+    format: isFormat(row.format) ? row.format : null,
   };
 }
 
 /**
- * Runs an article query with the 0115 columns, and again with only the
- * original ones if the database doesn't have them yet (Postgres 42703,
- * undefined column). Migrations are applied by hand, so this keeps /learn
- * working if a deploy lands before 0115 does.
+ * Runs an article query with the newest columns, stepping back through
+ * COLUMN_SETS while the database lacks them (Postgres 42703, undefined
+ * column). Migrations are applied by hand, so this keeps /learn working if
+ * a deploy lands before its migration does.
  */
 async function selectArticles<T>(
   run: (columns: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>
 ): Promise<{ data: T | null; error: { code?: string } | null }> {
-  const result = await run(ARTICLE_COLUMNS);
-  if (result.error?.code === "42703") return run(LEGACY_COLUMNS);
+  let result = await run(COLUMN_SETS[0]);
+  for (const columns of COLUMN_SETS.slice(1)) {
+    if (result.error?.code !== "42703") break;
+    result = await run(columns);
+  }
   return result;
 }
 

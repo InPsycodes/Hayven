@@ -18,8 +18,26 @@ export const STAGES = [
   { value: "school", label: "School age", range: "6–12 years", blurb: "Reading, focus, learning and confidence." },
 ] as const;
 
+/** The five editorial formats (style guide section 4); values match 0116's check constraint. */
+export const FORMATS = [
+  { value: "parents-perspective", label: "The Parent's Perspective" },
+  { value: "psychology", label: "The Psychology Behind It" },
+  { value: "try-at-home", label: "Try This at Home" },
+  { value: "ask-the-expert", label: "Ask the Expert" },
+  { value: "beyond-the-myths", label: "Beyond the Myths" },
+] as const;
+
 export type LearnStartPoint = (typeof START_POINTS)[number]["value"];
 export type LearnStage = (typeof STAGES)[number]["value"];
+export type LearnFormat = (typeof FORMATS)[number]["value"];
+
+export function isFormat(v: unknown): v is LearnFormat {
+  return FORMATS.some((f) => f.value === v);
+}
+
+export function formatLabel(v: LearnFormat): string {
+  return FORMATS.find((f) => f.value === v)!.label;
+}
 
 export function isStartPoint(v: unknown): v is LearnStartPoint {
   return START_POINTS.some((p) => p.value === v);

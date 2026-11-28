@@ -8,7 +8,7 @@ import { logAuditEvent } from "@/lib/audit/log";
 import { slugify } from "@/lib/slugify";
 import { blocksToStored, textToBlocks } from "./blocks";
 import type { LearningAudience } from "./queries";
-import { isStage, isStartPoint } from "./taxonomy";
+import { isFormat, isStage, isStartPoint } from "./taxonomy";
 
 export type ActionResult<T = object> = { ok: true } & T | { ok: false; error: string };
 
@@ -44,6 +44,8 @@ export interface LearningArticleInput {
   nextReviewOn: string;
   /** One source per line. */
   sourcesText: string;
+  /** An editorial format value, or empty for none. */
+  format: string;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -58,11 +60,16 @@ function validateInput(input: LearningArticleInput): string | null {
     if (d && (!DATE.test(d) || Number.isNaN(Date.parse(d)))) return "Dates must be real dates.";
   }
   if (input.sourcesText.length > 5000) return "Sources are too long.";
+  if (input.format && !isFormat(input.format)) return "Pick a valid format.";
   return null;
 }
 
-/** The columns every version of the table has, then the 0115 ones. */
-function articleColumns(input: LearningArticleInput) {
+/**
+ * The row to write, newest schema first: with the 0116 column, without it,
+ * then only the original columns. The save steps down while the database
+ * lacks a column (migrations are applied by hand).
+ */
+function articlePayloads(input: LearningArticleInput): object[] {
   const legacy = {
     audience: input.audience,
     category_id: input.categoryId,
@@ -84,10 +91,11 @@ function articleColumns(input: LearningArticleInput) {
       .map((l) => l.trim())
       .filter(Boolean),
   };
-  return { legacy, v2 };
+  const v3 = { format: input.format || null };
+  return [{ ...legacy, ...v2, ...v3 }, { ...legacy, ...v2 }, legacy];
 }
 
-/** Postgres 42703: the 0115 columns aren't there yet (migrations are applied by hand). */
+/** Postgres 42703: a newer column isn't there yet. */
 const missingColumn = (error: { code?: string } | null) => error?.code === "42703";
 
 export async function createLearningArticle(input: LearningArticleInput): Promise<ActionResult<{ id: string }>> {
@@ -100,15 +108,18 @@ export async function createLearningArticle(input: LearningArticleInput): Promis
   const admin = createAdminClient();
   const slug = await uniqueSlug(admin, slugify(input.title));
 
-  const { legacy, v2 } = articleColumns(input);
+  const [newest, ...older] = articlePayloads(input);
   const insert = (columns: object) =>
     admin
       .from("learning_articles")
       .insert({ slug, ...columns, status: "draft", created_by: session.userId })
       .select("id")
       .single();
-  let { data, error } = await insert({ ...legacy, ...v2 });
-  if (missingColumn(error)) ({ data, error } = await insert(legacy));
+  let { data, error } = await insert(newest);
+  for (const columns of older) {
+    if (!missingColumn(error)) break;
+    ({ data, error } = await insert(columns));
+  }
   if (error || !data) return { ok: false, error: error?.message ?? "Couldn't create the article." };
 
   await logAuditEvent({ actor: session, action: "learning_article.create", entityType: "learning_article", entityId: data.id });
@@ -133,14 +144,17 @@ export async function updateLearningArticle(id: string, input: LearningArticleIn
   // this is effectively a rename.
   const slug = slugify(input.title) === slugify(existing.title) ? existing.slug : await uniqueSlug(admin, slugify(input.title), id);
 
-  const { legacy, v2 } = articleColumns(input);
+  const [newest, ...older] = articlePayloads(input);
   const update = (columns: object) =>
     admin
       .from("learning_articles")
       .update({ slug, ...columns, updated_at: new Date().toISOString() })
       .eq("id", id);
-  let { error } = await update({ ...legacy, ...v2 });
-  if (missingColumn(error)) ({ error } = await update(legacy));
+  let { error } = await update(newest);
+  for (const columns of older) {
+    if (!missingColumn(error)) break;
+    ({ error } = await update(columns));
+  }
   if (error) return { ok: false, error: error.message };
 
   await logAuditEvent({ actor: session, action: "learning_article.update", entityType: "learning_article", entityId: id });
