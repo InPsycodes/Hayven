@@ -12,6 +12,7 @@ import {
   EssentialReading,
   FeaturedStory,
   LearnSearch,
+  PathsSection,
   PathsTeaser,
   StageGrid,
   StartPointGrid,
@@ -19,6 +20,7 @@ import {
 } from "@/components/learn/landing-sections";
 import { blocksPlainText } from "@/lib/learning/blocks";
 import { readingLabel } from "@/lib/learning/reading";
+import { getPublishedPaths } from "@/lib/learning/paths";
 import {
   START_POINTS,
   STAGES,
@@ -72,10 +74,11 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
   const params = await searchParams;
   const audience: LearningAudience = params.audience === "therapist" ? "therapist" : "parent";
 
-  const [articles, categories, featured] = await Promise.all([
+  const [articles, categories, featured, paths] = await Promise.all([
     getRealLearningArticles(audience),
     getRealLearningCategories(audience),
     getRealFeaturedLearningArticle(audience),
+    audience === "parent" ? getPublishedPaths() : Promise.resolve([]),
   ]);
 
   const start = audience === "parent" && isStartPoint(params.start) ? params.start : undefined;
@@ -198,9 +201,15 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
                   <StartPointGrid counts={startCounts} />
                 </section>
 
-                <section className="mt-12">
-                  <PathsTeaser />
-                </section>
+                {paths.length > 0 ? (
+                  <section aria-labelledby="paths-heading" className="mt-12">
+                    <PathsSection paths={paths} />
+                  </section>
+                ) : (
+                  <section className="mt-12">
+                    <PathsTeaser />
+                  </section>
+                )}
 
                 <section aria-labelledby="stage-heading" className="mt-16">
                   <h2 id="stage-heading" className="mb-6 font-serif text-2xl text-care-ink md:text-3xl">

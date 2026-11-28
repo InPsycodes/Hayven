@@ -29,7 +29,11 @@ const ANON_READABLE = new Set([
   "learning_articles",
   "learning_resources",
   "therapist_public_profiles",
+  ...["learning_paths", "learning_path_steps"], // created after 0113 (0118)
 ]);
+
+// Public tables created after 0113, so not in its allowlist.
+const PUBLIC_SINCE_0113 = new Set(["learning_paths", "learning_path_steps"]);
 
 /** Current table name -> where it was created, and every name it has had (RLS survives a rename). */
 function createdTables(): Map<string, { file: string; names: string[] }> {
@@ -75,6 +79,8 @@ describe("migrations", () => {
     const migration = sql.find((s) => s.file.startsWith("0113"))!.text;
     const arrayLiteral = migration.match(/public_tables text\[\] := array\[([\s\S]*?)\]/)?.[1] ?? "";
     const listed = [...arrayLiteral.matchAll(/'(\w+)'/g)].map((m) => m[1]);
-    expect(new Set(listed)).toEqual(new Set([...ANON_READABLE].filter((t) => t !== "therapist_public_profiles")));
+    expect(new Set(listed)).toEqual(
+      new Set([...ANON_READABLE].filter((t) => t !== "therapist_public_profiles" && !PUBLIC_SINCE_0113.has(t)))
+    );
   });
 });

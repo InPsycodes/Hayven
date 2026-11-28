@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { IconBrandWhatsapp, IconCircleCheck, IconClock } from "@tabler/icons-react";
+import { IconArrowRight, IconBrandWhatsapp, IconCircleCheck, IconClock } from "@tabler/icons-react";
 
 import { ContentBlocks } from "@/components/learn/content-blocks";
+import { PathStepButton } from "@/components/learn/path-step-button";
+import { getSession } from "@/lib/auth/session";
+import { getCompletedStepIds, getPublishedPathBySlug } from "@/lib/learning/paths";
 import { GuideCard } from "@/components/learn/guide-card";
 import { LearnCta } from "@/components/learn/learn-cta";
 import { ReadingProgress } from "@/components/learn/reading-progress";
@@ -22,6 +25,8 @@ import { getBreadcrumbSchema } from "@/lib/seo/breadcrumb-schema";
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
+  /** ?path=<slug> when the article was opened as a step of a Learning Path. */
+  searchParams: Promise<{ path?: string }>;
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
@@ -52,12 +57,22 @@ function formatDate(iso: string): string {
   });
 }
 
-export default async function ArticlePage({ params }: ArticlePageProps) {
+export default async function ArticlePage({ params, searchParams }: ArticlePageProps) {
   const { slug } = await params;
+  const { path: pathSlug } = await searchParams;
   const article = await getRealLearningArticleBySlug(slug);
   if (!article) notFound();
 
-  const related = await getRelatedLearningArticles(article);
+  const [related, path, session] = await Promise.all([
+    getRelatedLearningArticles(article),
+    pathSlug ? getPublishedPathBySlug(pathSlug) : Promise.resolve(null),
+    getSession(),
+  ]);
+  // Only when this article really is a step of that path.
+  const stepIndex = path ? path.steps.findIndex((s) => s.articleId === article.id) : -1;
+  const step = path && stepIndex !== -1 ? path.steps[stepIndex] : null;
+  const nextStep = path && step ? (path.steps[stepIndex + 1] ?? null) : null;
+  const stepDone = step && session ? (await getCompletedStepIds(session.userId, [step.id])).has(step.id) : false;
   const readTime = readingLabel(article.body, article.readTime);
   const anchors = headingAnchors(article.body);
   const isTherapist = article.audience === "therapist";
@@ -104,6 +119,17 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               </>
             )}
           </nav>
+          {path && step && (
+            <Link
+              href={`/learn/paths/${path.slug}`}
+              className="w-fit rounded-full border border-care-line bg-care-raised px-3.5 py-1.5 text-sm text-care-ink hover:border-care-accent/50"
+            >
+              <span className="font-semibold text-care-sage-bright">
+                Step {stepIndex + 1} of {path.steps.length}
+              </span>{" "}
+              in {path.title}
+            </Link>
+          )}
           {article.format && (
             <Link
               href={`/learn?format=${article.format}`}
@@ -227,6 +253,38 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       </div>
 
       <div className="mx-auto max-w-[1200px] px-6 pb-16 md:px-10 lg:px-12 xl:px-16">
+        {path && step && (
+          <section
+            aria-label="Your Learning Path"
+            className="mb-10 flex flex-col gap-4 rounded-3xl border border-care-line bg-care-raised p-6 sm:flex-row sm:items-center sm:justify-between md:p-8"
+          >
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold tracking-[0.12em] text-care-sage-bright uppercase">
+                {nextStep ? `Next in your path · step ${stepIndex + 2} of ${path.steps.length}` : "Last step of your path"}
+              </span>
+              <span className="font-serif text-xl leading-snug text-care-ink">
+                {nextStep ? nextStep.title : `You've reached the end of ${path.title}`}
+              </span>
+            </div>
+            {session ? (
+              <PathStepButton
+                stepId={step.id}
+                initialDone={stepDone}
+                nextHref={nextStep ? `/learn/${nextStep.slug}?path=${path.slug}` : `/learn/paths/${path.slug}`}
+                nextLabel={nextStep ? "Next step" : "Back to the path"}
+              />
+            ) : (
+              <Link
+                href={nextStep ? `/learn/${nextStep.slug}?path=${path.slug}` : `/learn/paths/${path.slug}`}
+                className="inline-flex w-fit items-center gap-2 rounded-full bg-care-accent-deep px-5 py-2.5 text-sm font-semibold text-white"
+              >
+                {nextStep ? "Next step" : "Back to the path"}
+                <IconArrowRight size={15} stroke={2} aria-hidden />
+              </Link>
+            )}
+          </section>
+        )}
+
         {related.length > 0 && (
           <section aria-labelledby="keep-reading" className="mb-10">
             <h2 id="keep-reading" className="mb-5 font-serif text-2xl text-care-ink">

@@ -18,6 +18,7 @@ import { LEARN_TOPIC_META } from "@/content/marketing/learn-topics";
 import { START_POINTS, STAGES, type LearnStartPoint } from "@/lib/learning/taxonomy";
 import { readingLabel } from "@/lib/learning/reading";
 import type { RealLearningArticle } from "@/lib/learning/queries";
+import type { LearningPath } from "@/lib/learning/paths";
 
 /**
  * Sections of the warm-dark /learn landing page (Learning Center v2). All
@@ -143,6 +144,53 @@ export function PathsTeaser() {
         Until then, take the 2-minute quiz
         <IconArrowRight size={15} stroke={2} aria-hidden />
       </Link>
+    </div>
+  );
+}
+
+/** Published Learning Paths, each a card leading to its step list. */
+export function PathsSection({ paths }: { paths: LearningPath[] }) {
+  return (
+    <div className="flex flex-col gap-6 rounded-3xl border border-care-line bg-care-raised p-6 md:p-8">
+      <div className="flex max-w-2xl flex-col gap-3">
+        <span className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-care-accent uppercase">
+          <IconRoute size={16} stroke={2} aria-hidden />
+          Hayven Learning Paths
+        </span>
+        <h2 id="paths-heading" className="font-serif text-2xl leading-tight text-care-ink md:text-3xl">
+          Not a pile of articles. A path, one step at a time.
+        </h2>
+        <p className="text-[0.9375rem] leading-relaxed text-care-ink-soft">
+          Pick the one that fits what you&apos;re noticing. Each path walks you through what&apos;s typical, what to
+          watch for and what you can do at home. We never diagnose.
+        </p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {paths.map((path) => {
+          const stage = STAGES.find((s) => s.value === path.stage);
+          return (
+            <Link
+              key={path.slug}
+              href={`/learn/paths/${path.slug}`}
+              className="group flex flex-col gap-2 rounded-2xl border border-care-line bg-care-surface p-5 transition-colors hover:border-care-accent/50"
+            >
+              <span className="text-xs text-care-ink-faint">
+                {stage ? `For ${stage.range} · ` : ""}about {path.concern}
+              </span>
+              <span className="font-serif text-xl leading-snug text-care-ink group-hover:text-care-accent-bright">
+                {path.title}
+              </span>
+              <span className="mt-auto flex items-center gap-2 pt-2 text-sm font-medium text-care-accent">
+                <span className="rounded-full bg-care-sage/25 px-2.5 py-0.5 text-xs font-semibold text-care-sage-bright">
+                  {path.steps.length} steps
+                </span>
+                about {path.minutes} min
+                <IconArrowRight size={15} stroke={2} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }

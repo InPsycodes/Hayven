@@ -236,12 +236,14 @@ export interface LearningContentStats {
   lessons: number;
   parentCategories: number;
   therapistCategories: number;
+  /** Learning Paths (0118); 0 before that migration. */
+  paths: number;
 }
 
 /** Admin-only: headline counts for the Learning Center content dashboard. */
 export async function getLearningContentStats(): Promise<LearningContentStats> {
   const admin = createAdminClient();
-  const [published, drafts, parent, therapist, courses, lessons, categories] = await Promise.all([
+  const [published, drafts, parent, therapist, courses, lessons, categories, paths] = await Promise.all([
     admin.from("learning_articles").select("id", { count: "exact", head: true }).eq("status", "published"),
     admin.from("learning_articles").select("id", { count: "exact", head: true }).eq("status", "draft"),
     admin.from("learning_articles").select("id", { count: "exact", head: true }).eq("audience", "parent"),
@@ -249,6 +251,7 @@ export async function getLearningContentStats(): Promise<LearningContentStats> {
     admin.from("learning_courses").select("id", { count: "exact", head: true }),
     admin.from("learning_lessons").select("id", { count: "exact", head: true }),
     admin.from("learning_categories").select("audience"),
+    admin.from("learning_paths").select("id", { count: "exact", head: true }),
   ]);
 
   const cats = categories.data ?? [];
@@ -261,6 +264,7 @@ export async function getLearningContentStats(): Promise<LearningContentStats> {
     lessons: lessons.count ?? 0,
     parentCategories: cats.filter((c) => c.audience === "parent").length,
     therapistCategories: cats.filter((c) => c.audience === "therapist").length,
+    paths: paths.count ?? 0,
   };
 }
 

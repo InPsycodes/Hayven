@@ -7,6 +7,7 @@ import { getLearningContentStats } from "@/lib/learning/queries";
 const TABS = [
   { key: "articles", label: "Articles", href: "/admin/learning" },
   { key: "courses", label: "Courses", href: "/admin/learning/courses" },
+  { key: "paths", label: "Paths", href: "/admin/learning/paths" },
   { key: "categories", label: "Categories", href: "/admin/learning/categories" },
 ] as const;
 
@@ -28,6 +29,7 @@ export async function LearningAdminHeader({
   const tabCounts: Record<TabKey, number> = {
     articles: stats.publishedArticles + stats.draftArticles,
     courses: stats.courses,
+    paths: stats.paths,
     categories: stats.parentCategories + stats.therapistCategories,
   };
 
