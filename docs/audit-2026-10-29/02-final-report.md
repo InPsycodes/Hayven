@@ -37,7 +37,7 @@ The evidence rests on testing the access rules directly, not on reading code. On
 | F-07 | Low | The anonymous role held SELECT on every table, RLS the only barrier | **Fixed** (77b7043, migration 0113 applied to production and verified) |
 | F-08 | Low | Analytics URLs carried child and thread ids | **Fixed** (e922ead) |
 | F-09 | Low (latent) | Google Analytics would have sent full URLs if enabled | **Fixed** (e922ead) |
-| F-13 | Low | A network error while reserving a slot said "booked by someone else"; a lost response can leave a slot marked booked with no booking | Message **fixed** (19fa584). Stuck slot **fixed in code** (migration 0117 + `releaseStuckSlots`); apply 0117 and run `stuck-slot.integration.test.ts` on staging |
+| F-13 | Low | A network error while reserving a slot said "booked by someone else"; a lost response can leave a slot marked booked with no booking | Message **fixed** (19fa584). Stuck slot **fixed** (6b4a095; migration 0117 applied to production 28 Nov and verified). `stuck-slot.integration.test.ts` still to run on staging |
 | F-15 | Low | Home page's illustrative dashboard announced as real navigation | **Fixed** (1d316bb) |
 | F-17 | Low | zod below 4.6.6 (memory exhaustion advisory, GHSA-mrhx-c7xc-m3w5) in build tooling; failed the CI audit | **Fixed** (28fcfdd). 7 moderate advisories remain in Sentry and serwist build tooling, none shipped to browsers, no non-breaking fix |
 | F-03 | Info | Unsubscribe links never expire | Accepted (toggles email preferences only) |
