@@ -1,27 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ContentBlocks } from "@/components/learn/content-blocks";
 import { useSubmitGuard } from "@/hooks/use-submit-guard";
+import { BODY_SYNTAX_HELP, blocksToText, textToBlocks } from "@/lib/learning/blocks";
+import { START_POINTS, STAGES } from "@/lib/learning/taxonomy";
 import type { RealLearningArticle, RealLearningCategory, LearningAudience } from "@/lib/learning/queries";
 import { createLearningArticle, updateLearningArticle, type LearningArticleInput } from "@/lib/learning/actions";
 
-/** Paragraphs are stored as a string[] (see 0057_learning_center_cms.sql) -- a blank line in this textarea is the paragraph break, same convention as the original src/data/articles.ts fixtures read as prose. */
-function bodyToText(body: string[]): string {
-  return body.join("\n\n");
-}
-function textToBody(text: string): string[] {
-  return text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-}
+const NO_START = "none";
 
 export function LearningArticleForm({
   article,
@@ -35,15 +29,23 @@ export function LearningArticleForm({
   const [categoryId, setCategoryId] = useState<string>(article?.categoryId ?? "");
   const [title, setTitle] = useState(article?.title ?? "");
   const [excerpt, setExcerpt] = useState(article?.excerpt ?? "");
-  const [bodyText, setBodyText] = useState(bodyToText(article?.body ?? []));
+  const [bodyText, setBodyText] = useState(blocksToText(article?.body ?? []));
   const [readTime, setReadTime] = useState(article?.readTime ?? "");
   const [reviewedBy, setReviewedBy] = useState(article?.reviewedBy ?? "");
   const [imageUrl, setImageUrl] = useState(article?.imageUrl ?? "");
+  const [startPoint, setStartPoint] = useState<string>(article?.startPoint ?? NO_START);
+  const [stages, setStages] = useState<string[]>(article?.stages ?? []);
+  const [reviewerCredentials, setReviewerCredentials] = useState(article?.reviewerCredentials ?? "");
+  const [reviewedOn, setReviewedOn] = useState(article?.reviewedOn ?? "");
+  const [nextReviewOn, setNextReviewOn] = useState(article?.nextReviewOn ?? "");
+  const [sourcesText, setSourcesText] = useState((article?.sources ?? []).join("\n"));
+  const [showPreview, setShowPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { guard, reset } = useSubmitGuard();
 
   const audienceCategories = categories.filter((c) => c.audience === audience);
+  const previewBlocks = useMemo(() => (showPreview ? textToBlocks(bodyText) : []), [showPreview, bodyText]);
 
   const handleSubmit = guard((e: React.FormEvent) => {
     e.preventDefault();
@@ -53,10 +55,16 @@ export function LearningArticleForm({
       audience,
       categoryId: categoryId || null,
       excerpt,
-      body: textToBody(bodyText),
+      bodyText,
       readTime,
       reviewedBy,
       imageUrl,
+      startPoint: audience === "parent" && startPoint !== NO_START ? startPoint : "",
+      stages: audience === "parent" ? stages : [],
+      reviewerCredentials,
+      reviewedOn,
+      nextReviewOn,
+      sourcesText,
     };
     startTransition(async () => {
       const result = article ? await updateLearningArticle(article.id, input) : await createLearningArticle(input);
@@ -92,10 +100,10 @@ export function LearningArticleForm({
           </Select>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="category">Category</Label>
+          <Label htmlFor="category">Topic</Label>
           <Select value={categoryId} onValueChange={setCategoryId}>
             <SelectTrigger className="w-full" id="category">
-              <SelectValue placeholder="No category" />
+              <SelectValue placeholder="No topic" />
             </SelectTrigger>
             <SelectContent>
               {audienceCategories.map((c) => (
@@ -106,10 +114,49 @@ export function LearningArticleForm({
             </SelectContent>
           </Select>
           {audienceCategories.length === 0 && (
-            <p className="text-xs text-muted-foreground">No categories yet for this audience -- add one below first.</p>
+            <p className="text-xs text-muted-foreground">No topics yet for this audience -- add one first.</p>
           )}
         </div>
       </div>
+
+      {audience === "parent" && (
+        <div className="grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="startPoint">Starting point</Label>
+            <Select value={startPoint} onValueChange={setStartPoint}>
+              <SelectTrigger className="w-full" id="startPoint">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_START}>Not listed under a starting point</SelectItem>
+                {START_POINTS.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Which &ldquo;Where would you like to start?&rdquo; card it appears under.</p>
+          </div>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">Developmental stages</legend>
+            {STAGES.map((s) => (
+              <label key={s.value} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={stages.includes(s.value)}
+                  onChange={(e) =>
+                    setStages((prev) => (e.target.checked ? [...prev, s.value] : prev.filter((v) => v !== s.value)))
+                  }
+                  className="size-4 accent-terracotta"
+                />
+                {s.label} ({s.range})
+              </label>
+            ))}
+            <p className="text-xs text-muted-foreground">Leave all unticked if it applies to any age.</p>
+          </fieldset>
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="title">Title</Label>
@@ -124,51 +171,90 @@ export function LearningArticleForm({
           onChange={(e) => setExcerpt(e.target.value)}
           rows={2}
           required
-          placeholder="One or two sentences shown in article lists."
+          placeholder="One or two sentences shown in article lists and under the title."
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="body">Body</Label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label htmlFor="body">Body</Label>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setShowPreview((v) => !v)}>
+            {showPreview ? "Hide preview" : "Show preview"}
+          </Button>
+        </div>
         <Textarea
           id="body"
           value={bodyText}
           onChange={(e) => setBodyText(e.target.value)}
-          rows={14}
+          rows={18}
           required
-          placeholder="Write in paragraphs, separated by a blank line between each."
+          className="font-mono text-[13px] leading-relaxed"
+          placeholder="Write in paragraphs, separated by a blank line."
         />
-        <p className="text-xs text-muted-foreground">Each blank line starts a new paragraph.</p>
+        <details className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
+          <summary className="cursor-pointer font-medium text-charcoal">Formatting: headings, lists, boxes, tables</summary>
+          <pre className="mt-2 overflow-x-auto font-mono text-[12px] leading-relaxed whitespace-pre-wrap">{BODY_SYNTAX_HELP}</pre>
+        </details>
+        {showPreview && (
+          <div className="learn-paper rounded-2xl p-6 ring-1 ring-border">
+            {previewBlocks.length ? (
+              <ContentBlocks blocks={previewBlocks} lead />
+            ) : (
+              <p className="text-sm text-ink-soft">Nothing to preview yet.</p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="readTime">Read time (optional)</Label>
-          <Input id="readTime" value={readTime} onChange={(e) => setReadTime(e.target.value)} placeholder="6 min read" />
+          <Input id="readTime" value={readTime} onChange={(e) => setReadTime(e.target.value)} placeholder="Worked out from the text if blank" />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="reviewedBy">Reviewed by (optional)</Label>
-          <Input
-            id="reviewedBy"
-            value={reviewedBy}
-            onChange={(e) => setReviewedBy(e.target.value)}
-            placeholder="Reviewed by a licensed speech-language pathologist"
-          />
+          <Label htmlFor="imageUrl">Image URL (optional)</Label>
+          <Input id="imageUrl" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="/images/learn-example.jpg" />
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="imageUrl">Image URL (optional)</Label>
-        <Input
-          id="imageUrl"
-          value={imageUrl}
-          onChange={(e) => setImageUrl(e.target.value)}
-          placeholder="/images/learn-example.jpg"
-        />
+      <fieldset className="flex flex-col gap-4 rounded-xl border border-border p-4">
+        <legend className="px-1 text-sm font-medium">Clinical review</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="reviewedBy">Reviewed by</Label>
+            <Input
+              id="reviewedBy"
+              value={reviewedBy}
+              onChange={(e) => setReviewedBy(e.target.value)}
+              placeholder="Dr Jane Doe, speech and language therapist"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="reviewerCredentials">Credentials and registration</Label>
+            <Input
+              id="reviewerCredentials"
+              value={reviewerCredentials}
+              onChange={(e) => setReviewerCredentials(e.target.value)}
+              placeholder="PhD, registered with ..."
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="reviewedOn">Reviewed on</Label>
+            <Input id="reviewedOn" type="date" value={reviewedOn} onChange={(e) => setReviewedOn(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="nextReviewOn">Next review due</Label>
+            <Input id="nextReviewOn" type="date" value={nextReviewOn} onChange={(e) => setNextReviewOn(e.target.value)} />
+          </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="sources">Sources (one per line)</Label>
+          <Textarea id="sources" value={sourcesText} onChange={(e) => setSourcesText(e.target.value)} rows={3} />
+        </div>
         <p className="text-xs text-muted-foreground">
-          Falls back to a category icon tile if left blank.
+          Shown to readers under &ldquo;Who reviewed this&rdquo;. Only publish clinical content after it has been reviewed.
         </p>
-      </div>
+      </fieldset>
 
       {error && <p className="text-sm text-error-text">{error}</p>}
 

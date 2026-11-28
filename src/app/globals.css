@@ -267,6 +267,42 @@
   color: var(--care-ink);
 }
 
+/*
+  A light reading surface inside the care theme: the Learning Center article
+  panel. Long-form text reads better dark-on-light, so this restores the
+  light brand values for everything inside it while the page around it
+  stays warm-dark. Same token names as :root, re-declared at this scope.
+*/
+.learn-paper {
+  color-scheme: light;
+
+  --charcoal: #1a1a1a;
+  --ink-soft: #4a4744;
+  --canvas-white: #faf8f6;
+  --paper: #dcd3be;
+  --ivory: #e5decf;
+  --inset: #f6f4f0;
+  --terracotta: #9c5934;
+  --terracotta-fill: #9c5934;
+  --rust-dark: #7c4527;
+  --rust-light: #b8734c;
+  --success: #6b7a5e;
+  --success-text: #4a5540;
+  --amber-text: #6f4519;
+  --error-text: #8f2e24;
+
+  --background: var(--canvas-white);
+  --foreground: var(--charcoal);
+  --card: var(--canvas-white);
+  --card-foreground: var(--charcoal);
+  --muted-foreground: var(--ink-soft);
+  --border: color-mix(in oklch, var(--charcoal), transparent 88%);
+  --ring: color-mix(in oklch, var(--charcoal), transparent 50%);
+
+  background: var(--canvas-white);
+  color: var(--charcoal);
+}
+
 .dark {
   --background: var(--charcoal);
   --inset: color-mix(in oklch, var(--charcoal), white 12%);

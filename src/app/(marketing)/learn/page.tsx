@@ -1,21 +1,25 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
-import { IconArrowRight, IconSparkles, IconX } from "@tabler/icons-react";
+import { IconX } from "@tabler/icons-react";
 
 import { canonicalFor, NOINDEX_FOLLOW } from "@/lib/seo/metadata";
 
 import { AudienceToggle } from "@/components/learn/audience-toggle";
-import { TopicGrid } from "@/components/learn/topic-grid";
-import { StartHere } from "@/components/learn/start-here";
 import { GuideGrid, type GuideGridItem } from "@/components/learn/guide-grid";
 import { LearnCta } from "@/components/learn/learn-cta";
-import { Icon } from "@/components/ui/icon";
-import { GuideCover } from "@/components/learn/guide-card";
-import { LEARN_TOPIC_META } from "@/content/marketing/learn-topics";
-import { LEARN_PATHS, getLearnPath } from "@/content/marketing/learn-paths";
+import {
+  EssentialReading,
+  FeaturedStory,
+  LearnSearch,
+  PathsTeaser,
+  StageGrid,
+  StartPointGrid,
+  TopicTiles,
+} from "@/components/learn/landing-sections";
+import { blocksPlainText } from "@/lib/learning/blocks";
 import { readingLabel } from "@/lib/learning/reading";
+import { START_POINTS, STAGES, isStage, isStartPoint, type LearnStartPoint } from "@/lib/learning/taxonomy";
 import {
   getRealLearningArticles,
   getRealLearningCategories,
@@ -25,16 +29,16 @@ import {
 } from "@/lib/learning/queries";
 
 interface LearnPageProps {
-  searchParams: Promise<{ category?: string; audience?: string; path?: string }>;
+  searchParams: Promise<{ category?: string; audience?: string; start?: string; stage?: string; q?: string }>;
 }
 
-const LEARN_TITLE = "Learning Center: Child Therapy Guides for Nigerian Families";
+const LEARN_TITLE = "Learning Center: Child Development Guides for Nigerian Families";
 const LEARN_DESCRIPTION =
-  "Practical, plain-language guides on speech, occupational, and ABA therapy for children: what to expect, how to prepare, and how to support progress at home.";
+  "Trusted, therapist-reviewed guidance on child development: milestones, early signs, practical activities at home, and when to seek professional support.";
 
 export async function generateMetadata({ searchParams }: LearnPageProps): Promise<Metadata> {
-  const { category, audience, path } = await searchParams;
-  const filtered = Boolean(category || audience || path);
+  const { category, audience, start, stage, q } = await searchParams;
+  const filtered = Boolean(category || audience || start || stage || q);
   return {
     title: LEARN_TITLE,
     description: LEARN_DESCRIPTION,
@@ -44,127 +48,192 @@ export async function generateMetadata({ searchParams }: LearnPageProps): Promis
   };
 }
 
-export default async function LearnPage({ searchParams }: LearnPageProps) {
-  const { category, audience: audienceParam, path: pathParam } = await searchParams;
-  const audience: LearningAudience = audienceParam === "therapist" ? "therapist" : "parent";
+const POPULAR_SEARCHES = ["talking", "sensory", "school", "first session"];
 
-  const [articles, realCategories, featured] = await Promise.all([
+/** Every word of the query must appear somewhere in the article. */
+function matchesQuery(article: RealLearningArticle, q: string): boolean {
+  const haystack = `${article.title} ${article.excerpt} ${blocksPlainText(article.body)}`.toLowerCase();
+  return q
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
+}
+
+export default async function LearnPage({ searchParams }: LearnPageProps) {
+  const params = await searchParams;
+  const audience: LearningAudience = params.audience === "therapist" ? "therapist" : "parent";
+
+  const [articles, categories, featured] = await Promise.all([
     getRealLearningArticles(audience),
     getRealLearningCategories(audience),
     getRealFeaturedLearningArticle(audience),
   ]);
 
-  // The featured article is pulled into the hero, so it's excluded from the
-  // grid and every count below -- otherwise the topic tiles and the grid's
-  // own tally disagree.
+  const start = audience === "parent" && isStartPoint(params.start) ? params.start : undefined;
+  const stage = audience === "parent" && isStage(params.stage) ? params.stage : undefined;
+  const category = params.category && params.category !== "All" ? params.category : undefined;
+  const q = params.q?.trim() ? params.q.trim().slice(0, 100) : undefined;
+
+  // A filtered view is a plain results page; the full landing only shows unfiltered.
+  let filterLabel: string | undefined;
+  let results = articles;
+  if (q) {
+    results = results.filter((a) => matchesQuery(a, q));
+    filterLabel = `Results for “${q}”`;
+  } else if (start) {
+    results = results.filter((a) => a.startPoint === start);
+    filterLabel = START_POINTS.find((p) => p.value === start)!.label;
+  } else if (stage) {
+    results = results.filter((a) => a.stages.includes(stage));
+    const s = STAGES.find((x) => x.value === stage)!;
+    filterLabel = `${s.label} (${s.range})`;
+  } else if (category) {
+    results = results.filter((a) => a.categoryName === category);
+    filterLabel = category;
+  }
+
+  // The featured article sits in the hero, so it's left out of the lists and counts below.
   const pool = featured ? articles.filter((a) => a.slug !== featured.slug) : articles;
 
-  const counts: Record<string, number> = {};
-  for (const article of pool) {
-    if (article.categoryName) counts[article.categoryName] = (counts[article.categoryName] ?? 0) + 1;
-  }
+  const startCounts = Object.fromEntries(
+    START_POINTS.map((p) => [p.value, articles.filter((a) => a.startPoint === p.value).length])
+  ) as Record<LearnStartPoint, number>;
+  const stageCounts = Object.fromEntries(
+    STAGES.map((s) => [s.value, articles.filter((a) => a.stages.includes(s.value)).length])
+  );
+  const topics = categories
+    .map((c) => {
+      const inTopic = articles.filter((a) => a.categoryName === c.name);
+      return { name: c.name, count: inTopic.length, imageUrl: inTopic.find((a) => a.imageUrl)?.imageUrl ?? null };
+    })
+    .filter((t) => t.count > 0);
 
-  const pathCounts: Record<string, number> = {};
-  for (const p of LEARN_PATHS) {
-    pathCounts[p.slug] = pool.filter(
-      (a) => a.categoryName && p.categories.includes(a.categoryName)
-    ).length;
-  }
-
-  const activePath = audience === "parent" ? getLearnPath(pathParam) : undefined;
-  const activeCategory = !activePath && category && category !== "All" ? category : undefined;
-  const isFiltered = Boolean(activePath || activeCategory);
-
-  let visible = pool;
-  if (activePath) {
-    visible = pool.filter((a) => a.categoryName && activePath.categories.includes(a.categoryName));
-  } else if (activeCategory) {
-    visible = pool.filter((a) => a.categoryName === activeCategory);
-  }
-
-  const guides: GuideGridItem[] = visible.map(toGuideItem);
   const clearHref = audience === "therapist" ? "/learn?audience=therapist" : "/learn";
+  const isTherapist = audience === "therapist";
 
   return (
-    <div className="flex flex-col px-6 py-12 md:px-10">
-      <div className="mx-auto w-full max-w-7xl">
-        <span className="eyebrow text-rust-dark">Learning Center</span>
-        <h1 className="mt-3 max-w-2xl font-serif text-3xl leading-tight text-charcoal md:text-4xl">
-          {audience === "therapist"
-            ? "Sharpen your practice, one focused read at a time."
-            : "Understand what your child is going through, one clear answer at a time."}
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
-          {audience === "therapist"
-            ? "Practical guidance on assessment, documentation, and working with families on Hayven."
-            : "Plain-language guides written with therapists. Start with what you’re noticing, not a diagnosis."}
-        </p>
-
-        <div className="mt-6 max-w-xs">
-          <Suspense>
-            <AudienceToggle active={audience} />
-          </Suspense>
-        </div>
-
-        {/* Featured hero -- hidden while a filter is active so the page stays focused */}
-        {featured && !isFiltered && <FeaturedHero article={featured} />}
-
-        {/* Filter bar */}
-        {isFiltered && (
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <span className="text-sm text-ink-soft">Showing</span>
-            <span className="rounded-full bg-charcoal px-3 py-1 text-sm font-medium text-canvas-white">
-              {activePath ? activePath.title : activeCategory}
-            </span>
-            <Link
-              href={clearHref}
-              className="inline-flex items-center gap-1 text-sm font-medium text-rust-dark hover:underline"
-            >
-              <IconX size={14} stroke={2} />
-              Clear
-            </Link>
+    <div className="care-theme">
+      <div className="mx-auto flex w-full max-w-7xl flex-col px-6 pt-12 pb-16 md:px-10 md:pt-16">
+        {/* Hero */}
+        <section className="flex flex-col gap-10 lg:flex-row lg:items-stretch">
+          <div className="flex flex-1 flex-col justify-center gap-5">
+            <span className="text-xs font-semibold tracking-[0.16em] text-care-accent uppercase">Learning Center</span>
+            <h1 className="max-w-xl font-serif text-[2.1rem] leading-[1.08] text-care-ink md:text-5xl">
+              {isTherapist
+                ? "Sharpen your practice, one focused read at a time."
+                : "Every child develops differently. Understanding their journey starts here."}
+            </h1>
+            <p className="max-w-lg text-[1.0625rem] leading-relaxed text-care-ink-soft">
+              {isTherapist
+                ? "Practical guidance on assessment, documentation, and working with families on Hayven."
+                : "Trusted guidance, practical activities and expert knowledge to help you support your child's development, reviewed by therapists."}
+            </p>
+            {!isTherapist && (
+              <>
+                <LearnSearch defaultValue={q} className="max-w-xl" />
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-care-ink-faint">
+                  <span>Popular:</span>
+                  {POPULAR_SEARCHES.map((term) => (
+                    <Link
+                      key={term}
+                      href={`/learn?q=${encodeURIComponent(term)}`}
+                      className="text-care-accent underline underline-offset-2 hover:text-care-ink"
+                    >
+                      {term}
+                    </Link>
+                  ))}
+                </p>
+              </>
+            )}
+            <div className="max-w-xs">
+              <Suspense>
+                <AudienceToggle active={audience} />
+              </Suspense>
+            </div>
           </div>
-        )}
-
-        {/* Start here -- parent only, and only on the unfiltered index */}
-        {audience === "parent" && !isFiltered && (
-          <section className="mt-14">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-serif text-xl text-charcoal md:text-2xl">Start here</h2>
-              <span className="text-xs text-ink-soft">pick what fits today</span>
+          {featured && !filterLabel && (
+            <div className="flex-1">
+              <FeaturedStory article={featured} />
             </div>
-            <div className="mt-5">
-              <StartHere counts={pathCounts} />
-            </div>
-          </section>
-        )}
-
-        {/* Browse by topic */}
-        {realCategories.length > 0 && (
-          <section className="mt-14">
-            <h2 className="font-serif text-xl text-charcoal md:text-2xl">Browse by topic</h2>
-            <div className="mt-5">
-              <TopicGrid categories={realCategories} counts={counts} audience={audience} />
-            </div>
-          </section>
-        )}
-
-        {/* Guides */}
-        <section className="mt-14">
-          <h2 className="mb-5 font-serif text-xl text-charcoal md:text-2xl">
-            {activePath ? `Guides for “${activePath.title}”` : activeCategory ? activeCategory : "All guides"}
-          </h2>
-          <GuideGrid guides={guides} />
+          )}
         </section>
 
-        {/* Closing CTA -- parent only */}
-        {audience === "parent" && (
+        {filterLabel ? (
+          <section aria-labelledby="results-heading" className="mt-14">
+            <div className="mb-6 flex flex-wrap items-center gap-3">
+              <h2 id="results-heading" className="font-serif text-2xl text-care-ink md:text-3xl">
+                {filterLabel}
+              </h2>
+              <Link
+                href={clearHref}
+                className="inline-flex items-center gap-1 rounded-full border border-care-line px-3 py-1 text-sm text-care-ink-soft hover:text-care-ink"
+              >
+                <IconX size={14} stroke={2} aria-hidden />
+                Clear
+              </Link>
+            </div>
+            <GuideGrid guides={results.map(toGuideItem)} />
+          </section>
+        ) : (
+          <>
+            {!isTherapist && (
+              <>
+                <section aria-labelledby="start-heading" className="mt-16">
+                  <h2 id="start-heading" className="mb-6 font-serif text-2xl text-care-ink md:text-3xl">
+                    Where would you like to start?
+                  </h2>
+                  <StartPointGrid counts={startCounts} />
+                </section>
+
+                <section className="mt-12">
+                  <PathsTeaser />
+                </section>
+
+                <section aria-labelledby="stage-heading" className="mt-16">
+                  <h2 id="stage-heading" className="mb-6 font-serif text-2xl text-care-ink md:text-3xl">
+                    Explore by developmental stage
+                  </h2>
+                  <StageGrid counts={stageCounts} />
+                </section>
+
+                {pool.length > 0 && (
+                  <section aria-labelledby="essential-heading" className="mt-16">
+                    <h2 id="essential-heading" className="mb-6 font-serif text-2xl text-care-ink md:text-3xl">
+                      Essential reading
+                    </h2>
+                    <EssentialReading articles={pool.slice(0, 5)} />
+                  </section>
+                )}
+              </>
+            )}
+
+            {topics.length > 0 && (
+              <section aria-labelledby="topics-heading" className="mt-16">
+                <h2 id="topics-heading" className="mb-6 font-serif text-2xl text-care-ink md:text-3xl">
+                  {isTherapist ? "Browse by topic" : "Understanding conditions and topics"}
+                </h2>
+                <TopicTiles topics={topics} audience={audience} />
+              </section>
+            )}
+
+            <section aria-labelledby="all-heading" className="mt-16">
+              <h2 id="all-heading" className="mb-5 font-serif text-2xl text-care-ink md:text-3xl">
+                All guides
+              </h2>
+              <GuideGrid guides={pool.map(toGuideItem)} />
+            </section>
+          </>
+        )}
+
+        {!isTherapist && (
           <section className="mt-16">
             <LearnCta
-              heading="Not sure what you're looking at?"
-              body="Take the 2-minute matching quiz and we'll point you to the right guides and a therapist who fits."
+              tone="accent"
+              heading="Reading helps. Talking to someone helps more."
+              body="Take the 2-minute quiz and we'll point you to the right guides and a verified therapist who fits."
               primary={{ href: "/needs-assessment", label: "Take the quiz" }}
-              secondary={{ href: "/search", label: "Browse therapists" }}
+              secondary={{ href: "/search", label: "Find a therapist" }}
             />
           </section>
         )}
@@ -184,52 +253,4 @@ function toGuideItem(article: RealLearningArticle): GuideGridItem {
     reviewed: Boolean(article.reviewedBy),
     searchText: `${article.title} ${article.excerpt}`.toLowerCase(),
   };
-}
-
-function FeaturedHero({ article }: { article: RealLearningArticle }) {
-  const meta = article.categoryName ? LEARN_TOPIC_META[article.categoryName] : undefined;
-
-  return (
-    <Link
-      href={`/learn/${article.slug}`}
-      className="group mt-10 grid overflow-hidden rounded-[1.25rem] bg-charcoal text-canvas-white shadow-[0_10px_30px_-18px_rgba(26,18,12,0.28)] md:grid-cols-[1.1fr_1fr]"
-    >
-      <div className="flex flex-col justify-between gap-6 p-8 md:p-10">
-        <div className="flex flex-col gap-3">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-canvas-white/90">
-            <IconSparkles size={13} stroke={2} />
-            Featured guide
-          </span>
-          <h2 className="font-serif text-2xl leading-snug md:text-[1.75rem]">{article.title}</h2>
-          <p className="text-sm text-canvas-white/70">
-            {article.reviewedBy ?? article.excerpt}
-          </p>
-        </div>
-        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-terracotta px-5 py-2.5 text-sm font-semibold text-canvas-white transition-all duration-200 ease-out group-hover:scale-[1.02] group-hover:bg-rust-dark">
-          Read guide
-          <IconArrowRight
-            size={16}
-            stroke={2}
-            className="transition-transform duration-200 group-hover:translate-x-0.5"
-          />
-        </span>
-      </div>
-      <div
-        className="relative flex min-h-[200px] items-center justify-center overflow-hidden"
-        style={{ background: "linear-gradient(135deg, #b8734c 0%, #9c5934 45%, #7c4527 100%)" }}
-      >
-        {article.imageUrl ? (
-          <Image
-            src={article.imageUrl}
-            alt=""
-            fill
-            sizes="(min-width: 768px) 40vw, 100vw"
-            className="photo-treatment size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <GuideCover categoryName={article.categoryName} className="text-canvas-white" large />
-        )}
-      </div>
-    </Link>
-  );
 }

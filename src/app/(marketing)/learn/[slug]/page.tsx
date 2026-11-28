@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { IconArrowLeft, IconCircleCheck, IconClock } from "@tabler/icons-react";
+import { IconBrandWhatsapp, IconCircleCheck, IconClock } from "@tabler/icons-react";
 
+import { ContentBlocks } from "@/components/learn/content-blocks";
 import { GuideCard } from "@/components/learn/guide-card";
 import { LearnCta } from "@/components/learn/learn-cta";
 import { ReadingProgress } from "@/components/learn/reading-progress";
+import { headingAnchors } from "@/lib/learning/blocks";
 import { readingLabel } from "@/lib/learning/reading";
+import { STAGES } from "@/lib/learning/taxonomy";
 import {
   getRealLearningArticleBySlug,
   getRelatedLearningArticles,
 } from "@/lib/learning/queries";
 import { getArticleSchema } from "@/lib/seo/article-schema";
 import { safeJsonLdStringify } from "@/lib/seo/json-ld";
-import { canonicalFor } from "@/lib/seo/metadata";
+import { canonicalFor, SITE_URL } from "@/lib/seo/metadata";
 import { getBreadcrumbSchema } from "@/lib/seo/breadcrumb-schema";
 
 interface ArticlePageProps {
@@ -39,6 +42,16 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   };
 }
 
+/** "2026-11-20" -> "20 November 2026". Dates are calendar dates, so read them in UTC. */
+function formatDate(iso: string): string {
+  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { slug } = await params;
   const article = await getRealLearningArticleBySlug(slug);
@@ -46,12 +59,16 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
   const related = await getRelatedLearningArticles(article);
   const readTime = readingLabel(article.body, article.readTime);
-  const [lead, ...rest] = article.body;
+  const anchors = headingAnchors(article.body);
   const isTherapist = article.audience === "therapist";
   const backHref = isTherapist ? "/learn?audience=therapist" : "/learn";
+  const stageText = STAGES.filter((s) => article.stages.includes(s.value))
+    .map((s) => s.range)
+    .join(", ");
+  const shareHref = `https://wa.me/?text=${encodeURIComponent(`${article.title} ${SITE_URL}/learn/${article.slug}`)}`;
 
   return (
-    <article className="bg-canvas-white">
+    <div className="care-theme">
       <ReadingProgress />
       {/* Admin-authored content (see /admin/learning), not user input --
           still run through safeJsonLdStringify for consistency with the
@@ -74,110 +91,139 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       />
 
       {/* Hero */}
-      <header className="relative isolate overflow-hidden bg-[#6b3f26] text-canvas-white">
-        <div
-          className="absolute inset-0 -z-10"
-          style={{ background: "linear-gradient(135deg, #a5622f 0%, #8a4d2b 45%, #5f3a23 100%)" }}
-        />
-        {article.imageUrl && (
-          <Image
-            src={article.imageUrl}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="photo-treatment -z-10 object-cover opacity-55"
-          />
-        )}
-        <div className="mx-auto max-w-[1200px] px-6 pt-8 pb-10 md:px-10 md:pt-10 md:pb-12 lg:px-12 lg:pt-14 lg:pb-16 xl:px-16">
-          <Link
-            href={backHref}
-            className="mb-8 inline-flex items-center gap-1.5 text-sm text-canvas-white/75 hover:text-canvas-white"
-          >
-            <IconArrowLeft size={16} />
-            Learning Center
-          </Link>
-          {article.categoryName && (
-            <span className="label-micro block text-canvas-white/70">{article.categoryName}</span>
-          )}
-          <h1 className="mt-3 max-w-2xl font-serif text-[1.7rem] leading-tight sm:text-3xl md:text-[2.5rem]">
+      <header className="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 pt-10 pb-10 md:px-10 lg:flex-row lg:items-center lg:px-12 lg:pt-14 xl:px-16">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <nav aria-label="Breadcrumb" className="text-sm text-care-ink-faint">
+            <Link href={backHref} className="text-care-accent hover:text-care-ink">
+              Learning Center
+            </Link>
+            {article.categoryName && (
+              <>
+                <span aria-hidden> / </span>
+                <span>{article.categoryName}</span>
+              </>
+            )}
+          </nav>
+          <h1 className="max-w-3xl font-serif text-[1.85rem] leading-tight text-care-ink sm:text-4xl md:text-[2.75rem]">
             {article.title}
           </h1>
-          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-canvas-white/75">
+          <p className="max-w-2xl text-lg leading-relaxed text-care-ink-soft">{article.excerpt}</p>
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-care-ink-faint">
             <span className="flex items-center gap-1.5">
-              <IconClock size={13} stroke={1.75} />
+              <IconClock size={15} stroke={1.75} aria-hidden />
               {readTime}
             </span>
+            {stageText && <span>Ages {stageText}</span>}
             {article.reviewedBy && (
-              <span className="flex items-center gap-1.5">
-                <IconCircleCheck size={13} stroke={1.75} />
-                {article.reviewedBy}
+              <span className="flex items-center gap-1.5 text-care-sage-bright">
+                <IconCircleCheck size={15} stroke={1.75} aria-hidden />
+                {article.reviewedOn ? `Reviewed ${formatDate(article.reviewedOn)}` : "Therapist-reviewed"}
               </span>
             )}
           </p>
         </div>
+        {article.imageUrl && (
+          <div className="relative aspect-[3/2] w-full shrink-0 overflow-hidden rounded-3xl lg:w-[440px]">
+            <Image
+              src={article.imageUrl}
+              alt=""
+              fill
+              priority
+              sizes="(min-width: 1024px) 440px, 100vw"
+              className="photo-treatment object-cover"
+            />
+          </div>
+        )}
       </header>
 
-      {/* Body -- a wide editorial container (max ~1200px) holding a fixed-width
-          reading column (max 680-720px, capped independently of its 1fr grid
-          track so it never stretches on large monitors) beside a narrower
-          sidebar. Below lg, the grid collapses to one column and the aside
-          (already second in DOM order) naturally falls below the article --
-          no separate mobile markup needed. */}
-      <div className="mx-auto max-w-[1200px] px-6 py-12 md:px-10 md:py-14 lg:px-12 lg:py-16 xl:px-16">
-        <div className="grid gap-10 lg:grid-cols-[1fr_280px] lg:items-start lg:gap-14 xl:grid-cols-[1fr_300px] xl:gap-20">
-          <div className="min-w-0 lg:max-w-[680px] xl:max-w-[720px]">
-            {lead && (
-              <p className="font-serif text-xl leading-[1.55] text-charcoal md:text-[1.35rem]">{lead}</p>
+      {/* Body: a light reading panel (.learn-paper) beside a dark "on this
+          page" column. Below lg the aside stacks above the panel. */}
+      <div className="mx-auto max-w-[1200px] px-4 pb-12 sm:px-6 md:px-10 lg:px-12 xl:px-16">
+        <div className="grid gap-8 lg:grid-cols-[230px_1fr] lg:items-start lg:gap-12">
+          <aside className="flex flex-col gap-5 lg:sticky lg:top-24">
+            {anchors.length >= 2 && (
+              <nav aria-label="On this page" className="flex flex-col gap-1">
+                <p className="mb-2 text-xs font-semibold tracking-[0.12em] text-care-accent uppercase">On this page</p>
+                {anchors.map((a) => (
+                  <a
+                    key={a.id}
+                    href={`#${a.id}`}
+                    className="rounded-lg px-3 py-2 text-sm text-care-ink-soft transition-colors hover:bg-care-raised hover:text-care-ink"
+                  >
+                    {a.text}
+                  </a>
+                ))}
+              </nav>
             )}
-            <div className="mt-6 flex flex-col gap-5 md:mt-8 md:gap-6">
-              {rest.map((paragraph, i) => (
-                <p key={i} className="text-base leading-[1.75] text-ink-soft md:text-[1.0625rem]">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
+            <a
+              href={shareHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit items-center gap-2 rounded-full border border-care-line px-4 py-2 text-sm text-care-ink transition-colors hover:bg-care-raised"
+            >
+              <IconBrandWhatsapp size={17} stroke={1.75} aria-hidden />
+              Share on WhatsApp
+            </a>
+          </aside>
 
-            <p className="mt-12 border-t border-border pt-6 text-xs text-ink-soft/80">
-              This guide is general information, not a diagnosis or medical advice. If you&apos;re
-              worried about your child, the next step is a conversation with a qualified therapist.
-            </p>
-          </div>
-
-          {/* An editorial "spine" (a colored rule, not a boxed card) rather
-              than the previous rounded/ring/shadow treatment -- reads as
-              part of the article's own design instead of a dashboard widget
-              dropped beside it. */}
-          <aside className="flex flex-col gap-8 lg:sticky lg:top-24 lg:self-start">
-            <div className="border-l-2 border-terracotta/40 pl-6">
-              <p className="label-micro text-rust-dark">In short</p>
-              <p className="mt-3 font-serif text-[1.05rem] leading-[1.55] text-charcoal">
-                {article.excerpt}
-              </p>
-            </div>
+          <article className="learn-paper min-w-0 rounded-3xl px-6 py-8 sm:px-10 sm:py-10 lg:max-w-[760px] lg:px-12 lg:py-12">
+            <ContentBlocks blocks={article.body} lead />
 
             {article.reviewedBy && (
-              <div className="flex items-start gap-3 border-l-2 border-charcoal/10 pl-6">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success-text">
-                  <IconCircleCheck size={16} stroke={1.75} />
-                </span>
-                <div>
-                  <p className="text-sm font-medium text-charcoal">Clinically reviewed</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{article.reviewedBy}</p>
-                </div>
-              </div>
+              <section
+                aria-labelledby="reviewed-heading"
+                className="mt-10 flex flex-col gap-3 rounded-2xl bg-ivory/60 px-6 py-5 text-sm leading-relaxed text-ink-soft"
+              >
+                <h2 id="reviewed-heading" className="text-xs font-semibold tracking-[0.1em] text-rust-dark uppercase">
+                  Who reviewed this
+                </h2>
+                <p className="flex items-start gap-3">
+                  <IconCircleCheck size={20} stroke={1.75} className="mt-0.5 shrink-0 text-success-text" aria-hidden />
+                  <span>
+                    <span className="block font-semibold text-charcoal">{article.reviewedBy}</span>
+                    {article.reviewerCredentials && <span className="block">{article.reviewerCredentials}</span>}
+                  </span>
+                </p>
+                {(article.publishedAt || article.reviewedOn || article.nextReviewOn) && (
+                  <p>
+                    {[
+                      article.publishedAt && `Published ${formatDate(article.publishedAt)}`,
+                      article.reviewedOn && `Clinically reviewed ${formatDate(article.reviewedOn)}`,
+                      article.nextReviewOn && `Next review ${formatDate(article.nextReviewOn)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {article.sources.length > 0 && (
+                  <details>
+                    <summary className="cursor-pointer font-semibold text-charcoal">
+                      Sources ({article.sources.length})
+                    </summary>
+                    <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5">
+                      {article.sources.map((source, i) => (
+                        <li key={i}>{source}</li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
+              </section>
             )}
-          </aside>
+
+            <p className="mt-10 border-t border-border pt-6 text-xs leading-relaxed text-ink-soft">
+              This guide is general information, not a diagnosis or medical advice. If you&apos;re worried about your
+              child, the next step is a conversation with a qualified therapist.
+            </p>
+          </article>
         </div>
       </div>
 
-      {/* Related + CTA -- same wide container as the body above, so the
-          whole page reads as one composition rather than the body being an
-          island at a different width than everything around it. */}
       <div className="mx-auto max-w-[1200px] px-6 pb-16 md:px-10 lg:px-12 xl:px-16">
         {related.length > 0 && (
-          <section className="mb-10">
-            <p className="label-micro mb-4 text-ink-soft">Keep reading</p>
+          <section aria-labelledby="keep-reading" className="mb-10">
+            <h2 id="keep-reading" className="mb-5 font-serif text-2xl text-care-ink">
+              Keep reading
+            </h2>
             <div className="grid gap-4 sm:grid-cols-3">
               {related.map((item) => (
                 <GuideCard
@@ -199,7 +245,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
         {isTherapist ? (
           <LearnCta
-            tone="dark"
+            tone="accent"
             heading="More for your practice"
             body="Structured courses with completion tracking live in your therapist dashboard."
             primary={{ href: "/therapist/learn", label: "Open the course library" }}
@@ -207,14 +253,14 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           />
         ) : (
           <LearnCta
-            tone="dark"
-            heading="Ready to have someone look with you?"
+            tone="accent"
+            heading="Want someone to look with you?"
             body="Book a verified therapist in Lagos, or take the 2-minute matching quiz to find the right fit."
             primary={{ href: "/search", label: "Find a therapist" }}
             secondary={{ href: "/needs-assessment", label: "Take the quiz" }}
           />
         )}
       </div>
-    </article>
+    </div>
   );
 }

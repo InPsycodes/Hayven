@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuditEvent } from "@/lib/audit/log";
 import { slugify } from "@/lib/slugify";
+import { blocksToStored, textToBlocks } from "@/lib/learning/blocks";
 
 export type ActionResult<T = object> = { ok: true } & T | { ok: false; error: string };
 
@@ -130,8 +131,11 @@ export async function deleteCourse(id: string): Promise<ActionResult> {
 
 export interface LessonInput {
   title: string;
-  body: string[];
+  /** The body in the editor's text syntax (src/lib/learning/blocks.ts); parsed here, never trusted as blocks. */
+  bodyText: string;
 }
+
+const lessonBody = (input: LessonInput) => blocksToStored(textToBlocks(input.bodyText));
 
 export async function createLesson(courseId: string, input: LessonInput): Promise<ActionResult<{ id: string }>> {
   const session = await getSession();
@@ -146,7 +150,7 @@ export async function createLesson(courseId: string, input: LessonInput): Promis
     .insert({
       course_id: courseId,
       title: input.title.trim(),
-      body: input.body.filter((p) => p.trim()),
+      body: lessonBody(input),
       sort_order: count ?? 0,
     })
     .select("id")
@@ -166,7 +170,7 @@ export async function updateLesson(id: string, courseId: string, input: LessonIn
   const admin = createAdminClient();
   const { error } = await admin
     .from("learning_lessons")
-    .update({ title: input.title.trim(), body: input.body.filter((p) => p.trim()), updated_at: new Date().toISOString() })
+    .update({ title: input.title.trim(), body: lessonBody(input), updated_at: new Date().toISOString() })
     .eq("id", id);
   if (error) return { ok: false, error: error.message };
 

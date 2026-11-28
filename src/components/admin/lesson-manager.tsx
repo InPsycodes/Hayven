@@ -8,18 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useSubmitGuard } from "@/hooks/use-submit-guard";
+import { BODY_SYNTAX_HELP, blocksToText } from "@/lib/learning/blocks";
 import type { RealLesson } from "@/lib/courses/queries";
 import { createLesson, updateLesson, deleteLesson, reorderLessons } from "@/lib/courses/actions";
-
-function bodyToText(body: string[]): string {
-  return body.join("\n\n");
-}
-function textToBody(text: string): string[] {
-  return text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-}
 
 function LessonEditor({
   courseId,
@@ -32,7 +23,7 @@ function LessonEditor({
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(lesson?.title ?? "");
-  const [bodyText, setBodyText] = useState(bodyToText(lesson?.body ?? []));
+  const [bodyText, setBodyText] = useState(blocksToText(lesson?.body ?? []));
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { guard, reset } = useSubmitGuard();
@@ -40,7 +31,7 @@ function LessonEditor({
   const handleSubmit = guard((e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const input = { title, body: textToBody(bodyText) };
+    const input = { title, bodyText };
     startTransition(async () => {
       const result = lesson ? await updateLesson(lesson.id, courseId, input) : await createLesson(courseId, input);
       if (!result.ok) {
@@ -65,9 +56,14 @@ function LessonEditor({
           id={`lesson-body-${lesson?.id ?? "new"}`}
           value={bodyText}
           onChange={(e) => setBodyText(e.target.value)}
-          rows={8}
+          rows={12}
+          className="font-mono text-[13px] leading-relaxed"
           placeholder="Write in paragraphs, separated by a blank line between each."
         />
+        <details className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
+          <summary className="cursor-pointer font-medium text-charcoal">Formatting: headings, lists, boxes, questions</summary>
+          <pre className="mt-2 overflow-x-auto font-mono text-[12px] leading-relaxed whitespace-pre-wrap">{BODY_SYNTAX_HELP}</pre>
+        </details>
       </div>
       {error && <p className="text-sm text-error-text">{error}</p>}
       <div className="flex gap-2">

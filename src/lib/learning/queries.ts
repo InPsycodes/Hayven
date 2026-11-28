@@ -2,6 +2,8 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { parseStoredBody, type Block } from "./blocks";
+import { isStage, isStartPoint, type LearnStage, type LearnStartPoint } from "./taxonomy";
 
 export type LearningAudience = "parent" | "therapist";
 
@@ -20,19 +22,27 @@ export interface RealLearningArticle {
   categoryName: string | null;
   title: string;
   excerpt: string;
-  body: string[];
+  body: Block[];
   readTime: string | null;
   reviewedBy: string | null;
   imageUrl: string | null;
   featured: boolean;
   status: "draft" | "published";
   publishedAt: string | null;
+  startPoint: LearnStartPoint | null;
+  /** Empty means written for any age. */
+  stages: LearnStage[];
+  reviewerCredentials: string | null;
+  reviewedOn: string | null;
+  nextReviewOn: string | null;
+  sources: string[];
 }
 
-const ARTICLE_COLUMNS =
+const LEGACY_COLUMNS =
   "id, slug, audience, category_id, title, excerpt, body, read_time, reviewed_by, image_url, featured, status, published_at, learning_categories(name)";
+const ARTICLE_COLUMNS = `${LEGACY_COLUMNS}, start_point, stages, reviewer_credentials, reviewed_on, next_review_on, sources`;
 
-function mapArticleRow(row: {
+type ArticleRow = {
   id: string;
   slug: string;
   audience: string;
@@ -47,7 +57,16 @@ function mapArticleRow(row: {
   status: string;
   published_at: string | null;
   learning_categories: { name: string } | null;
-}): RealLearningArticle {
+  // Absent until migration 0115 is applied.
+  start_point?: string | null;
+  stages?: string[] | null;
+  reviewer_credentials?: string | null;
+  reviewed_on?: string | null;
+  next_review_on?: string | null;
+  sources?: unknown;
+};
+
+function mapArticleRow(row: ArticleRow): RealLearningArticle {
   return {
     id: row.id,
     slug: row.slug,
@@ -56,14 +75,34 @@ function mapArticleRow(row: {
     categoryName: row.learning_categories?.name ?? null,
     title: row.title,
     excerpt: row.excerpt,
-    body: Array.isArray(row.body) ? (row.body as string[]) : [],
+    body: parseStoredBody(row.body),
     readTime: row.read_time,
     reviewedBy: row.reviewed_by,
     imageUrl: row.image_url,
     featured: row.featured,
     status: row.status === "published" ? "published" : "draft",
     publishedAt: row.published_at,
+    startPoint: isStartPoint(row.start_point) ? row.start_point : null,
+    stages: (row.stages ?? []).filter(isStage),
+    reviewerCredentials: row.reviewer_credentials ?? null,
+    reviewedOn: row.reviewed_on ?? null,
+    nextReviewOn: row.next_review_on ?? null,
+    sources: Array.isArray(row.sources) ? row.sources.filter((s): s is string => typeof s === "string" && !!s.trim()) : [],
   };
+}
+
+/**
+ * Runs an article query with the 0115 columns, and again with only the
+ * original ones if the database doesn't have them yet (Postgres 42703,
+ * undefined column). Migrations are applied by hand, so this keeps /learn
+ * working if a deploy lands before 0115 does.
+ */
+async function selectArticles<T>(
+  run: (columns: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>
+): Promise<{ data: T | null; error: { code?: string } | null }> {
+  const result = await run(ARTICLE_COLUMNS);
+  if (result.error?.code === "42703") return run(LEGACY_COLUMNS);
+  return result;
 }
 
 /** Public categories for one audience. RLS allows anyone to read these -- see 0057. */
@@ -81,36 +120,44 @@ export async function getRealLearningCategories(audience: LearningAudience): Pro
 /** Published articles for one audience, newest first. RLS restricts this to status = 'published' -- see 0057. */
 export async function getRealLearningArticles(audience: LearningAudience): Promise<RealLearningArticle[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("learning_articles")
-    .select(ARTICLE_COLUMNS)
-    .eq("audience", audience)
-    .order("published_at", { ascending: false });
+  const { data, error } = await selectArticles<ArticleRow[]>((columns) =>
+    supabase
+      .from("learning_articles")
+      .select(columns)
+      .eq("audience", audience)
+      .order("published_at", { ascending: false })
+      .returns<ArticleRow[]>()
+  );
   if (error || !data) return [];
-  return data.map((row) => mapArticleRow(row as unknown as Parameters<typeof mapArticleRow>[0]));
+  return data.map(mapArticleRow);
 }
 
 /** The one featured article for an audience, if any. Powers the /learn hero -- see FEATURED_ARTICLE's old role in src/data/articles.ts. */
 export async function getRealFeaturedLearningArticle(audience: LearningAudience): Promise<RealLearningArticle | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("learning_articles")
-    .select(ARTICLE_COLUMNS)
-    .eq("audience", audience)
-    .eq("featured", true)
-    .order("published_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data, error } = await selectArticles<ArticleRow>((columns) =>
+    supabase
+      .from("learning_articles")
+      .select(columns)
+      .eq("audience", audience)
+      .eq("featured", true)
+      .order("published_at", { ascending: false })
+      .limit(1)
+      .returns<ArticleRow[]>()
+      .maybeSingle<ArticleRow>()
+  );
   if (error || !data) return null;
-  return mapArticleRow(data as unknown as Parameters<typeof mapArticleRow>[0]);
+  return mapArticleRow(data);
 }
 
 /** A single published article by slug. Returns null for drafts too -- RLS already hides them, this is the same shape either way. */
 export async function getRealLearningArticleBySlug(slug: string): Promise<RealLearningArticle | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("learning_articles").select(ARTICLE_COLUMNS).eq("slug", slug).maybeSingle();
+  const { data, error } = await selectArticles<ArticleRow>((columns) =>
+    supabase.from("learning_articles").select(columns).eq("slug", slug).maybeSingle<ArticleRow>()
+  );
   if (error || !data) return null;
-  return mapArticleRow(data as unknown as Parameters<typeof mapArticleRow>[0]);
+  return mapArticleRow(data);
 }
 
 /**
@@ -123,16 +170,19 @@ export async function getRelatedLearningArticles(
   limit = 3
 ): Promise<RealLearningArticle[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("learning_articles")
-    .select(ARTICLE_COLUMNS)
-    .eq("audience", article.audience)
-    .eq("status", "published")
-    .neq("id", article.id)
-    .order("published_at", { ascending: false });
+  const { data, error } = await selectArticles<ArticleRow[]>((columns) =>
+    supabase
+      .from("learning_articles")
+      .select(columns)
+      .eq("audience", article.audience)
+      .eq("status", "published")
+      .neq("id", article.id)
+      .order("published_at", { ascending: false })
+      .returns<ArticleRow[]>()
+  );
   if (error || !data) return [];
 
-  const all = data.map((row) => mapArticleRow(row as unknown as Parameters<typeof mapArticleRow>[0]));
+  const all = data.map(mapArticleRow);
   const sameCategory = article.categoryId
     ? all.filter((a) => a.categoryId === article.categoryId)
     : [];
@@ -143,17 +193,21 @@ export async function getRelatedLearningArticles(
 /** Admin-only: every article regardless of status, for the /admin/learning list. */
 export async function getAllLearningArticlesForAdmin(): Promise<RealLearningArticle[]> {
   const admin = createAdminClient();
-  const { data, error } = await admin.from("learning_articles").select(ARTICLE_COLUMNS).order("updated_at", { ascending: false });
+  const { data, error } = await selectArticles<ArticleRow[]>((columns) =>
+    admin.from("learning_articles").select(columns).order("updated_at", { ascending: false }).returns<ArticleRow[]>()
+  );
   if (error || !data) return [];
-  return data.map((row) => mapArticleRow(row as unknown as Parameters<typeof mapArticleRow>[0]));
+  return data.map(mapArticleRow);
 }
 
 /** Admin-only: a single article by id, including drafts, for the edit page. */
 export async function getLearningArticleByIdForAdmin(id: string): Promise<RealLearningArticle | null> {
   const admin = createAdminClient();
-  const { data, error } = await admin.from("learning_articles").select(ARTICLE_COLUMNS).eq("id", id).maybeSingle();
+  const { data, error } = await selectArticles<ArticleRow>((columns) =>
+    admin.from("learning_articles").select(columns).eq("id", id).maybeSingle<ArticleRow>()
+  );
   if (error || !data) return null;
-  return mapArticleRow(data as unknown as Parameters<typeof mapArticleRow>[0]);
+  return mapArticleRow(data);
 }
 
 export interface LearningContentStats {

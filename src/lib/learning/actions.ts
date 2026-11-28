@@ -6,7 +6,9 @@ import { getSession } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuditEvent } from "@/lib/audit/log";
 import { slugify } from "@/lib/slugify";
+import { blocksToStored, textToBlocks } from "./blocks";
 import type { LearningAudience } from "./queries";
+import { isStage, isStartPoint } from "./taxonomy";
 
 export type ActionResult<T = object> = { ok: true } & T | { ok: false; error: string };
 
@@ -29,18 +31,64 @@ export interface LearningArticleInput {
   audience: LearningAudience;
   categoryId: string | null;
   excerpt: string;
-  body: string[];
+  /** The body in the editor's text syntax (src/lib/learning/blocks.ts); parsed here, never trusted as blocks. */
+  bodyText: string;
   readTime: string;
   reviewedBy: string;
   imageUrl: string;
+  startPoint: string;
+  stages: string[];
+  reviewerCredentials: string;
+  /** YYYY-MM-DD or empty. */
+  reviewedOn: string;
+  nextReviewOn: string;
+  /** One source per line. */
+  sourcesText: string;
 }
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function validateInput(input: LearningArticleInput): string | null {
   if (!input.title.trim()) return "Title is required.";
   if (!input.excerpt.trim()) return "Excerpt is required.";
-  if (input.body.length === 0 || input.body.every((p) => !p.trim())) return "Body can't be empty.";
+  if (textToBlocks(input.bodyText).length === 0) return "Body can't be empty.";
+  if (input.startPoint && !isStartPoint(input.startPoint)) return "Pick a valid starting point.";
+  if (!input.stages.every(isStage)) return "Pick valid stages.";
+  for (const d of [input.reviewedOn, input.nextReviewOn]) {
+    if (d && (!DATE.test(d) || Number.isNaN(Date.parse(d)))) return "Dates must be real dates.";
+  }
+  if (input.sourcesText.length > 5000) return "Sources are too long.";
   return null;
 }
+
+/** The columns every version of the table has, then the 0115 ones. */
+function articleColumns(input: LearningArticleInput) {
+  const legacy = {
+    audience: input.audience,
+    category_id: input.categoryId,
+    title: input.title.trim(),
+    excerpt: input.excerpt.trim(),
+    body: blocksToStored(textToBlocks(input.bodyText)),
+    read_time: input.readTime.trim() || null,
+    reviewed_by: input.reviewedBy.trim() || null,
+    image_url: input.imageUrl.trim() || null,
+  };
+  const v2 = {
+    start_point: input.startPoint || null,
+    stages: input.stages,
+    reviewer_credentials: input.reviewerCredentials.trim() || null,
+    reviewed_on: input.reviewedOn || null,
+    next_review_on: input.nextReviewOn || null,
+    sources: input.sourcesText
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean),
+  };
+  return { legacy, v2 };
+}
+
+/** Postgres 42703: the 0115 columns aren't there yet (migrations are applied by hand). */
+const missingColumn = (error: { code?: string } | null) => error?.code === "42703";
 
 export async function createLearningArticle(input: LearningArticleInput): Promise<ActionResult<{ id: string }>> {
   const session = await getSession();
@@ -52,23 +100,15 @@ export async function createLearningArticle(input: LearningArticleInput): Promis
   const admin = createAdminClient();
   const slug = await uniqueSlug(admin, slugify(input.title));
 
-  const { data, error } = await admin
-    .from("learning_articles")
-    .insert({
-      slug,
-      audience: input.audience,
-      category_id: input.categoryId,
-      title: input.title.trim(),
-      excerpt: input.excerpt.trim(),
-      body: input.body.filter((p) => p.trim()),
-      read_time: input.readTime.trim() || null,
-      reviewed_by: input.reviewedBy.trim() || null,
-      image_url: input.imageUrl.trim() || null,
-      status: "draft",
-      created_by: session.userId,
-    })
-    .select("id")
-    .single();
+  const { legacy, v2 } = articleColumns(input);
+  const insert = (columns: object) =>
+    admin
+      .from("learning_articles")
+      .insert({ slug, ...columns, status: "draft", created_by: session.userId })
+      .select("id")
+      .single();
+  let { data, error } = await insert({ ...legacy, ...v2 });
+  if (missingColumn(error)) ({ data, error } = await insert(legacy));
   if (error || !data) return { ok: false, error: error?.message ?? "Couldn't create the article." };
 
   await logAuditEvent({ actor: session, action: "learning_article.create", entityType: "learning_article", entityId: data.id });
@@ -93,21 +133,14 @@ export async function updateLearningArticle(id: string, input: LearningArticleIn
   // this is effectively a rename.
   const slug = slugify(input.title) === slugify(existing.title) ? existing.slug : await uniqueSlug(admin, slugify(input.title), id);
 
-  const { error } = await admin
-    .from("learning_articles")
-    .update({
-      slug,
-      audience: input.audience,
-      category_id: input.categoryId,
-      title: input.title.trim(),
-      excerpt: input.excerpt.trim(),
-      body: input.body.filter((p) => p.trim()),
-      read_time: input.readTime.trim() || null,
-      reviewed_by: input.reviewedBy.trim() || null,
-      image_url: input.imageUrl.trim() || null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+  const { legacy, v2 } = articleColumns(input);
+  const update = (columns: object) =>
+    admin
+      .from("learning_articles")
+      .update({ slug, ...columns, updated_at: new Date().toISOString() })
+      .eq("id", id);
+  let { error } = await update({ ...legacy, ...v2 });
+  if (missingColumn(error)) ({ error } = await update(legacy));
   if (error) return { ok: false, error: error.message };
 
   await logAuditEvent({ actor: session, action: "learning_article.update", entityType: "learning_article", entityId: id });

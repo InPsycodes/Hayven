@@ -3,6 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estimateMinutes, courseMinutes } from "@/lib/learning/reading";
+import { parseStoredBody, type Block } from "@/lib/learning/blocks";
 
 export interface RealCourse {
   id: string;
@@ -23,15 +24,13 @@ export interface RealLesson {
   id: string;
   courseId: string;
   title: string;
-  body: string[];
+  body: Block[];
   sortOrder: number;
   /** Rough per-lesson reading time, in minutes. */
   estMinutes: number;
 }
 
-function parseBody(value: unknown): string[] {
-  return Array.isArray(value) ? (value as string[]) : [];
-}
+const parseBody = parseStoredBody;
 
 /** Published courses visible to the signed-in therapist, with their own completion progress folded in. */
 export async function getPublishedCoursesForTherapist(userId: string): Promise<RealCourse[]> {

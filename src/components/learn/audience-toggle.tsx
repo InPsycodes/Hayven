@@ -23,7 +23,7 @@ export function AudienceToggle({ active }: { active: LearningAudience }) {
     <div
       role="radiogroup"
       aria-label="Audience"
-      className="relative flex w-full rounded-full border border-border bg-white p-0.5"
+      className="relative flex w-full rounded-full border border-border bg-canvas-white p-0.5"
       onKeyDown={(e) => {
         // ARIA APG radiogroup pattern: arrow keys move selection between
         // options, not just Tab -- only two options here, so any

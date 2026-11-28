@@ -1,0 +1,39 @@
+/**
+ * The two ways /learn organises parent articles besides topic: where a
+ * parent is starting from, and their child's developmental stage. The
+ * values match the check constraints in 0115_learning_article_metadata.sql.
+ */
+
+export const START_POINTS = [
+  { value: "development", label: "Understanding development", blurb: "Milestones, growth and early signs." },
+  { value: "conditions", label: "Understanding conditions", blurb: "Autism, ADHD, dyslexia and more." },
+  { value: "activities", label: "Activities at home", blurb: "Practical exercises and play." },
+  { value: "support", label: "Finding professional support", blurb: "Assessments, therapy and care." },
+] as const;
+
+export const STAGES = [
+  { value: "infant", label: "Infants", range: "0–12 months", blurb: "Smiling, babbling, rolling, first bonds." },
+  { value: "toddler", label: "Toddlers", range: "1–3 years", blurb: "First words, walking, play and big feelings." },
+  { value: "preschool", label: "Preschool", range: "3–5 years", blurb: "Sentences, friendships, getting ready for school." },
+  { value: "school", label: "School age", range: "6–12 years", blurb: "Reading, focus, learning and confidence." },
+] as const;
+
+export type LearnStartPoint = (typeof START_POINTS)[number]["value"];
+export type LearnStage = (typeof STAGES)[number]["value"];
+
+export function isStartPoint(v: unknown): v is LearnStartPoint {
+  return START_POINTS.some((p) => p.value === v);
+}
+
+export function isStage(v: unknown): v is LearnStage {
+  return STAGES.some((s) => s.value === v);
+}
+
+export function startPointLabel(v: LearnStartPoint): string {
+  return START_POINTS.find((p) => p.value === v)!.label;
+}
+
+export function stageLabel(v: LearnStage): string {
+  const s = STAGES.find((x) => x.value === v)!;
+  return `${s.label} (${s.range})`;
+}

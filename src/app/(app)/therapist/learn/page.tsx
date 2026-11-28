@@ -47,51 +47,52 @@ export default async function TherapistLearnPage() {
           </p>
         ) : (
           <>
-            {/* Overview */}
-            <div className="flex flex-wrap items-center gap-5 rounded-2xl bg-canvas-white p-5 ring-1 ring-charcoal/10">
-              <ProgressRing value={overview.totalLessons ? overview.completedLessons / overview.totalLessons : 0} size={58} />
-              <div>
-                <p className="font-serif text-xl text-charcoal">
-                  {overview.completedLessons} of {overview.totalLessons} lessons
-                </p>
-                <p className="label-micro mt-1 text-ink-soft">
-                  {overview.courseCount} module{overview.courseCount === 1 ? "" : "s"} · {pct}% complete
-                  {overview.lastStudiedAt ? ` · last studied ${studiedLabel(overview.lastStudiedAt)}` : ""}
-                </p>
-              </div>
-            </div>
-
-            {/* Continue */}
-            {overview.resume && (
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-terracotta/25 bg-terracotta/8 p-5">
-                <div className="min-w-0">
-                  <p className="label-micro text-rust-dark">Continue where you left off</p>
-                  <h2 className="mt-1.5 font-heading text-base text-charcoal">
-                    {overview.resume.courseTitle} · Lesson {overview.resume.lessonNumber}: {overview.resume.lessonTitle}
-                  </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {overview.resume.categoryName ? `${overview.resume.categoryName} · ` : ""}
-                    {overview.resume.lessonNumber} of {overview.resume.lessonCount} in this module
+            <div className="flex flex-col gap-4 lg:flex-row">
+              {/* Overview */}
+              <div className="flex items-center gap-5 rounded-2xl bg-canvas-white p-5 ring-1 ring-charcoal/10 lg:w-[340px] lg:shrink-0">
+                <ProgressRing value={overview.totalLessons ? overview.completedLessons / overview.totalLessons : 0} size={72} />
+                <div>
+                  <p className="font-serif text-xl text-charcoal">
+                    {overview.completedLessons} of {overview.totalLessons} lessons
+                  </p>
+                  <p className="mt-1 text-xs text-ink-soft">
+                    {overview.courseCount} module{overview.courseCount === 1 ? "" : "s"} · {pct}% complete
+                    {overview.lastStudiedAt ? ` · last studied ${studiedLabel(overview.lastStudiedAt)}` : ""}
                   </p>
                 </div>
-                <Link
-                  href={`/therapist/learn/${overview.resume.courseSlug}?lesson=${overview.resume.lessonNumber}`}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-full bg-terracotta-fill px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-rust-dark"
-                >
-                  <IconPlayerPlayFilled size={14} />
-                  Resume
-                </Link>
               </div>
-            )}
+
+              {/* Continue */}
+              {overview.resume && (
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-4 rounded-2xl border border-terracotta/40 bg-paper p-5">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold tracking-[0.12em] text-terracotta uppercase">Continue where you left off</p>
+                    <h2 className="mt-1.5 font-serif text-lg leading-snug text-charcoal">
+                      Lesson {overview.resume.lessonNumber}: {overview.resume.lessonTitle}
+                    </h2>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {overview.resume.courseTitle} · {overview.resume.lessonNumber} of {overview.resume.lessonCount}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/therapist/learn/${overview.resume.courseSlug}?lesson=${overview.resume.lessonNumber}`}
+                    className="inline-flex shrink-0 items-center gap-2 rounded-full bg-terracotta-fill px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-rust-dark"
+                  >
+                    <IconPlayerPlayFilled size={14} aria-hidden />
+                    Resume
+                  </Link>
+                </div>
+              )}
+            </div>
 
             {/* Curriculum */}
-            <div className="mt-2 flex items-baseline justify-between">
-              <h2 className="font-serif text-xl text-charcoal md:text-2xl">Curriculum</h2>
+            <div className="mt-4 flex items-baseline justify-between">
+              <h2 className="font-serif text-xl text-charcoal md:text-2xl">Modules</h2>
               <span className="text-xs text-ink-soft">
                 {courses.length} module{courses.length === 1 ? "" : "s"}
               </span>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {courses.map((course) => (
                 <CourseCard key={course.id} course={course} />
               ))}
