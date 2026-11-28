@@ -30,7 +30,7 @@ The evidence rests on testing the access rules directly, not on reading code. On
 | F-12 | High | No working database backup (Free plan, no PITR; documented fallback needed Docker) | **Mitigated**: encrypted nightly `pg_dump` to R2, first production run 1 Nov; restore rehearsed (121/121 tests on the restored DB). Owner: Pro plus PITR |
 | F-10 | Medium | PostHog could store a visitor's first URL, query string included, as a person property | **Fixed** (e922ead) |
 | F-14 | Medium | Text below WCAG AA contrast in the dashboards (labels 3.9:1, buttons 3.5:1) | **Fixed** (1d316bb) |
-| F-16 | Medium (likely) | The CI workflow referenced `secrets` in a job-level `if:`, which GitHub rejects, invalidating the whole file: build, typecheck, lint, unit tests and the dependency audit have probably not run on push since 8 October. Not confirmed from the run history, which this audit couldn't read | **Fixed** (be3367b). Owner: confirm the next push shows a green CI run |
+| F-16 | Medium (likely) | The CI workflow referenced `secrets` in a job-level `if:`, which GitHub rejects, invalidating the whole file: build, typecheck, lint, unit tests and the dependency audit have probably not run on push since 8 October. Not confirmed from the run history, which this audit couldn't read | **Fixed** (be3367b). Confirmed 28 Nov: the last 6 CI runs all passed, as did the database and storage backups |
 | F-01 | Low | Two internal helpers were publicly callable server actions (not exploitable) | **Fixed** (65c29cf) |
 | F-02 | Low | Payment finalisation could be called in bulk to make outbound Flutterwave calls | **Fixed** (944088b): rate-limited |
 | F-04 | Low | Two token-carrying pages could be served from the offline cache | **Fixed** (944088b) |
