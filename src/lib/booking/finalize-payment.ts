@@ -9,6 +9,7 @@ import { captureServer } from "@/lib/analytics/server";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { formatDateTime, formatNaira } from "@/data/format";
 import { applyRefundPolicy } from "@/lib/booking/refund-apply";
+import { claimSlot } from "@/lib/booking/slot-hold";
 
 type ActionResult<T> = { ok: true } & T | { ok: false; error: string };
 
@@ -304,13 +305,7 @@ export async function finalizeBookingPayment(
     // payment landed. Try to win the slot back first -- if nobody else has
     // taken it, the paying parent shouldn't lose their spot just because
     // confirmation was slow. Same atomic-claim pattern as createPendingBooking.
-    const { data: reclaimed } = await admin
-      .from("availability_slots")
-      .update({ is_booked: true })
-      .eq("id", booking.availability_slot_id)
-      .eq("is_booked", false)
-      .select("id")
-      .maybeSingle();
+    const { data: reclaimed } = await claimSlot(admin, booking.availability_slot_id);
 
     if (reclaimed) {
       const { data: revived } = await admin

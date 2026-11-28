@@ -11,6 +11,7 @@ import { getRealTherapistProfileByUserId, getRealAvailabilityForTherapist } from
 import { createNotification } from "@/lib/notifications/create";
 import { checkRateLimit } from "@/lib/rate-limit/check";
 import { bookingWindow, MIN_BOOKING_NOTICE_MS } from "@/lib/booking/window";
+import { claimSlot } from "@/lib/booking/slot-hold";
 import { applyRefundPolicy } from "@/lib/booking/refund-apply";
 import { refundNotificationBody } from "@/lib/booking/refund-notification";
 import {
@@ -136,17 +137,12 @@ export async function createPendingBooking(input: {
     return { ok: false, error: "That therapist isn't currently accepting bookings." };
   }
 
-  const { data: heldSlot, error: holdError } = await admin
-    .from("availability_slots")
-    .update({ is_booked: true })
-    .eq("id", input.slotId)
-    .eq("is_booked", false)
-    .select("id")
-    .maybeSingle();
+  const { data: heldSlot, error: holdError } = await claimSlot(admin, input.slotId);
   // A request error is not a lost race: telling the parent someone else took
   // the slot sends them hunting for another time when a retry would do. The
   // slot is not released here -- the update may have landed before the
   // response was lost, and if it didn't, the slot may be someone else's hold.
+  // If it did land, releaseStuckSlots frees it once the claim is 30 minutes old.
   if (holdError) {
     console.error("createPendingBooking: slot hold failed", holdError.message);
     return { ok: false, error: "We couldn't reserve that time just now. Please try again." };
@@ -478,13 +474,7 @@ export async function rescheduleBooking(
   }
 
   // Hold the new slot atomically before touching the booking.
-  const { data: held } = await admin
-    .from("availability_slots")
-    .update({ is_booked: true })
-    .eq("id", newSlotId)
-    .eq("is_booked", false)
-    .select("id")
-    .maybeSingle();
+  const { data: held } = await claimSlot(admin, newSlotId);
   if (!held) {
     return { ok: false, error: "That slot was just taken. Please pick another time." };
   }

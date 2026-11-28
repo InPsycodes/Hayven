@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { releaseStuckSlots } from "@/lib/booking/slot-hold";
 import type { Specialty } from "@/data/types";
 
 /**
@@ -144,8 +145,15 @@ async function releaseExpiredHolds(therapistId: string): Promise<void> {
     .eq("status", "pending_payment")
     .lt("expires_at", new Date().toISOString());
 
-  if (!expired || expired.length === 0) return;
+  if (expired && expired.length > 0) await cancelExpired(admin, expired);
+  // F-13: slots claimed long ago with no booking at all (see slot-hold.ts).
+  await releaseStuckSlots(admin, therapistId);
+}
 
+async function cancelExpired(
+  admin: ReturnType<typeof createAdminClient>,
+  expired: { id: string; availability_slot_id: string }[]
+): Promise<void> {
   await Promise.all(
     expired.map(async (booking) => {
       const { data: cancelled } = await admin
