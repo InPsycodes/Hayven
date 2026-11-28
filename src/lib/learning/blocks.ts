@@ -262,6 +262,32 @@ function blockToText(b: Block): string {
   }
 }
 
+type CheckBlock = Extract<Block, { type: "check" }>;
+
+/**
+ * The Myth Debugged "Myth or Fact?" quiz, typed like a check block without
+ * the fence: the question on the first line, then "- option" / "* right
+ * option" lines and an optional "Why:" line. Empty text means no quiz;
+ * malformed text returns null so the editor can say so.
+ */
+export function quizTextToBlock(text: string): CheckBlock | null {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 0) return null;
+  const [question, ...rest] = lines;
+  const block = fenceToBlock("check", question, rest);
+  return block?.type === "check" ? block : null;
+}
+
+/** The inverse of quizTextToBlock, for loading a saved quiz into the editor. */
+export function quizBlockToText(quiz: CheckBlock | null): string {
+  if (!quiz) return "";
+  return [
+    quiz.question,
+    ...quiz.options.map((o) => `${o.correct ? "*" : "-"} ${o.text}`),
+    ...(quiz.why ? [`Why: ${quiz.why}`] : []),
+  ].join("\n");
+}
+
 /** Blocks -> editor text, the inverse of textToBlocks. */
 export function blocksToText(blocks: Block[]): string {
   return blocks.map(blockToText).join("\n\n");

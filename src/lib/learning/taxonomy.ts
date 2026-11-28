@@ -24,8 +24,26 @@ export const FORMATS = [
   { value: "psychology", label: "The Psychology Behind It" },
   { value: "try-at-home", label: "Try This at Home" },
   { value: "ask-the-expert", label: "Ask the Expert" },
-  { value: "beyond-the-myths", label: "Beyond the Myths" },
+  { value: "beyond-the-myths", label: "Myth Debugged" },
 ] as const;
+
+/** The value of the format that makes an article a Myth Debugged edition. */
+export const MYTH_FORMAT = "beyond-the-myths";
+
+/** The five fixed Myth Debugged verdicts; values match 0119's check constraint. Never add a sixth. */
+export const VERDICTS = [
+  { value: "true", label: "TRUE", meaning: "Broadly supported by reliable evidence." },
+  { value: "false", label: "FALSE", meaning: "Contradicted by reliable evidence." },
+  { value: "misleading", label: "MISLEADING", meaning: "Some truth, but important context is missing." },
+  { value: "unsupported", label: "UNSUPPORTED", meaning: "Not enough credible evidence either way." },
+  { value: "depends", label: "IT DEPENDS", meaning: "The answer depends on the age, situation or child." },
+] as const;
+
+export type Verdict = (typeof VERDICTS)[number]["value"];
+
+export function isVerdict(v: unknown): v is Verdict {
+  return VERDICTS.some((x) => x.value === v);
+}
 
 export type LearnStartPoint = (typeof START_POINTS)[number]["value"];
 export type LearnStage = (typeof STAGES)[number]["value"];

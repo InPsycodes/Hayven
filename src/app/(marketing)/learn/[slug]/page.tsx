@@ -5,6 +5,7 @@ import Image from "next/image";
 import { IconArrowRight, IconBrandWhatsapp, IconCircleCheck, IconClock } from "@tabler/icons-react";
 
 import { ContentBlocks } from "@/components/learn/content-blocks";
+import { ReviewedBy, formatLearnDate } from "@/components/learn/reviewed-by";
 import { PathStepButton } from "@/components/learn/path-step-button";
 import { getSession } from "@/lib/auth/session";
 import { getCompletedStepIds, getPublishedPathBySlug } from "@/lib/learning/paths";
@@ -13,11 +14,14 @@ import { LearnCta } from "@/components/learn/learn-cta";
 import { ReadingProgress } from "@/components/learn/reading-progress";
 import { headingAnchors } from "@/lib/learning/blocks";
 import { readingLabel } from "@/lib/learning/reading";
-import { STAGES, formatLabel } from "@/lib/learning/taxonomy";
+import { MYTH_FORMAT, STAGES, formatLabel } from "@/lib/learning/taxonomy";
 import {
+  getMythEditions,
   getRealLearningArticleBySlug,
   getRelatedLearningArticles,
+  type RealLearningArticle,
 } from "@/lib/learning/queries";
+import { MythEdition } from "@/components/learn/myth/myth-edition";
 import { getArticleSchema } from "@/lib/seo/article-schema";
 import { safeJsonLdStringify } from "@/lib/seo/json-ld";
 import { canonicalFor, SITE_URL } from "@/lib/seo/metadata";
@@ -42,19 +46,14 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
       title: article.title,
       description: article.excerpt,
       type: "article",
-      ...(article.imageUrl ? { images: [{ url: article.imageUrl }] } : {}),
+      // A Myth Debugged edition's preview is its generated verdict image.
+      ...(article.format === MYTH_FORMAT && article.verdict
+        ? { images: [{ url: `/api/og/myth/${article.slug}`, width: 1200, height: 630, alt: article.title }] }
+        : article.imageUrl
+          ? { images: [{ url: article.imageUrl }] }
+          : {}),
     },
   };
-}
-
-/** "2026-11-20" -> "20 November 2026". Dates are calendar dates, so read them in UTC. */
-function formatDate(iso: string): string {
-  return new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 export default async function ArticlePage({ params, searchParams }: ArticlePageProps) {
@@ -62,6 +61,21 @@ export default async function ArticlePage({ params, searchParams }: ArticlePageP
   const { path: pathSlug } = await searchParams;
   const article = await getRealLearningArticleBySlug(slug);
   if (!article) notFound();
+
+  if (article.format === MYTH_FORMAT) {
+    const [related, editions] = await Promise.all([getRelatedLearningArticles(article), getMythEditions()]);
+    const at = editions.findIndex((e) => e.id === article.id);
+    return (
+      <>
+        <ArticleJsonLd article={article} />
+        <MythEdition
+          article={article}
+          related={related.filter((r) => r.format !== MYTH_FORMAT)}
+          nextEdition={at !== -1 ? (editions[at + 1] ?? null) : null}
+        />
+      </>
+    );
+  }
 
   const [related, path, session] = await Promise.all([
     getRelatedLearningArticles(article),
@@ -85,25 +99,7 @@ export default async function ArticlePage({ params, searchParams }: ArticlePageP
   return (
     <div className="care-theme">
       <ReadingProgress />
-      {/* Admin-authored content (see /admin/learning), not user input --
-          still run through safeJsonLdStringify for consistency with the
-          rest of this codebase's structured data. */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(getArticleSchema(article)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLdStringify(
-            getBreadcrumbSchema([
-              { name: "Home", path: "/" },
-              { name: "Learning Center", path: "/learn" },
-              { name: article.title, path: `/learn/${article.slug}` },
-            ])
-          ),
-        }}
-      />
+      <ArticleJsonLd article={article} />
 
       {/* Hero */}
       <header className="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 pt-10 pb-10 md:px-10 lg:flex-row lg:items-center lg:px-12 lg:pt-14 xl:px-16">
@@ -151,7 +147,7 @@ export default async function ArticlePage({ params, searchParams }: ArticlePageP
             {article.reviewedBy && (
               <span className="flex items-center gap-1.5 text-care-sage-bright">
                 <IconCircleCheck size={15} stroke={1.75} aria-hidden />
-                {article.reviewedOn ? `Reviewed ${formatDate(article.reviewedOn)}` : "Therapist-reviewed"}
+                {article.reviewedOn ? `Reviewed ${formatLearnDate(article.reviewedOn)}` : "Therapist-reviewed"}
               </span>
             )}
           </p>
@@ -203,46 +199,7 @@ export default async function ArticlePage({ params, searchParams }: ArticlePageP
           <article className="learn-paper min-w-0 rounded-3xl px-6 py-8 sm:px-10 sm:py-10 lg:max-w-[760px] lg:px-12 lg:py-12">
             <ContentBlocks blocks={article.body} lead />
 
-            {article.reviewedBy && (
-              <section
-                aria-labelledby="reviewed-heading"
-                className="mt-10 flex flex-col gap-3 rounded-2xl bg-ivory/60 px-6 py-5 text-sm leading-relaxed text-ink-soft"
-              >
-                <h2 id="reviewed-heading" className="text-xs font-semibold tracking-[0.1em] text-rust-dark uppercase">
-                  Who reviewed this
-                </h2>
-                <p className="flex items-start gap-3">
-                  <IconCircleCheck size={20} stroke={1.75} className="mt-0.5 shrink-0 text-success-text" aria-hidden />
-                  <span>
-                    <span className="block font-semibold text-charcoal">{article.reviewedBy}</span>
-                    {article.reviewerCredentials && <span className="block">{article.reviewerCredentials}</span>}
-                  </span>
-                </p>
-                {(article.publishedAt || article.reviewedOn || article.nextReviewOn) && (
-                  <p>
-                    {[
-                      article.publishedAt && `Published ${formatDate(article.publishedAt)}`,
-                      article.reviewedOn && `Clinically reviewed ${formatDate(article.reviewedOn)}`,
-                      article.nextReviewOn && `Next review ${formatDate(article.nextReviewOn)}`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                )}
-                {article.sources.length > 0 && (
-                  <details>
-                    <summary className="cursor-pointer font-semibold text-charcoal">
-                      Sources ({article.sources.length})
-                    </summary>
-                    <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5">
-                      {article.sources.map((source, i) => (
-                        <li key={i}>{source}</li>
-                      ))}
-                    </ol>
-                  </details>
-                )}
-              </section>
-            )}
+            <ReviewedBy article={article} />
 
             <p className="mt-10 border-t border-border pt-6 text-xs leading-relaxed text-ink-soft">
               This guide is general information, not a diagnosis or medical advice. If you&apos;re worried about your
@@ -328,5 +285,32 @@ export default async function ArticlePage({ params, searchParams }: ArticlePageP
         )}
       </div>
     </div>
+  );
+}
+
+/** Article and breadcrumb structured data, shared by both article layouts. */
+function ArticleJsonLd({ article }: { article: RealLearningArticle }) {
+  return (
+    <>
+      {/* Admin-authored content (see /admin/learning), not user input --
+          still run through safeJsonLdStringify for consistency with the
+          rest of this codebase's structured data. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(getArticleSchema(article)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLdStringify(
+            getBreadcrumbSchema([
+              { name: "Home", path: "/" },
+              { name: "Learning Center", path: "/learn" },
+              { name: article.title, path: `/learn/${article.slug}` },
+            ])
+          ),
+        }}
+      />
+    </>
   );
 }

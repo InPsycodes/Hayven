@@ -98,6 +98,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
     "/api/reports/[reportId]/pdf": ["./src/assets/fonts/**/*"],
+    // Myth Debugged share images read their fonts the same way.
+    "/api/og/myth/[slug]": ["./src/assets/fonts/**/*"],
   },
 
   // Therapist profile photos live in the public `avatars` Supabase Storage

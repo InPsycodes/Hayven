@@ -7,6 +7,8 @@ import {
   headingAnchors,
   isSafeUrl,
   parseStoredBody,
+  quizBlockToText,
+  quizTextToBlock,
   textToBlocks,
   type Block,
 } from "./blocks";
@@ -156,6 +158,29 @@ describe("parseStoredBody", () => {
   it("returns nothing for a non-array", () => {
     expect(parseStoredBody(null)).toEqual([]);
     expect(parseStoredBody("text")).toEqual([]);
+  });
+});
+
+describe("Myth or Fact? quiz text", () => {
+  const text = "Boys just talk later.\n- It's a fact\n* It's a myth\n- Not sure\nWhy: Averages don't describe one child.";
+
+  it("reads the question, options, right answer and explanation", () => {
+    expect(quizTextToBlock(text)).toEqual({
+      type: "check",
+      question: "Boys just talk later.",
+      options: [
+        { text: "It's a fact", correct: false },
+        { text: "It's a myth", correct: true },
+        { text: "Not sure", correct: false },
+      ],
+      why: "Averages don't describe one child.",
+    });
+  });
+
+  it("round-trips, and rejects a quiz with no right answer", () => {
+    expect(quizBlockToText(quizTextToBlock(text))).toBe(text);
+    expect(quizTextToBlock("Q?\n- a\n- b")).toBeNull();
+    expect(quizTextToBlock("   ")).toBeNull();
   });
 });
 

@@ -19,6 +19,7 @@ import { START_POINTS, STAGES, type LearnStartPoint } from "@/lib/learning/taxon
 import { readingLabel } from "@/lib/learning/reading";
 import type { RealLearningArticle } from "@/lib/learning/queries";
 import type { LearningPath } from "@/lib/learning/paths";
+import { mythFont } from "@/components/learn/myth/font";
 
 /**
  * Sections of the warm-dark /learn landing page (Learning Center v2). All
@@ -192,6 +193,30 @@ export function PathsSection({ paths }: { paths: LearningPath[] }) {
         })}
       </div>
     </div>
+  );
+}
+
+/** The doorway to the Myth Debugged series. */
+export function MythPromo() {
+  return (
+    <Link
+      href="/learn/myth-debugged"
+      className={`group flex flex-col gap-5 rounded-3xl border border-care-line bg-care-surface p-6 transition-colors hover:border-care-amber/60 md:flex-row md:items-center md:justify-between md:p-8 ${mythFont.variable}`}
+    >
+      <span className="flex flex-col gap-2">
+        <span className="font-[family-name:var(--font-myth)] text-4xl leading-none font-extrabold tracking-tight text-care-ink md:text-5xl">
+          MYTH <span className="text-care-amber">DEBUGGED.</span>
+        </span>
+        <span className="max-w-xl text-[0.95rem] leading-relaxed text-care-ink-soft">
+          &ldquo;Boys talk late.&rdquo; &ldquo;Spare the rod.&rdquo; Our series on the things we all grew up hearing,
+          and what psychology actually says.
+        </span>
+      </span>
+      <span className="flex items-center gap-2 font-semibold text-care-amber">
+        Wait… is that true?
+        <IconArrowRight size={18} stroke={2} aria-hidden className="transition-transform group-hover:translate-x-1" />
+      </span>
+    </Link>
   );
 }
 

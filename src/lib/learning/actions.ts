@@ -6,9 +6,9 @@ import { getSession } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logAuditEvent } from "@/lib/audit/log";
 import { slugify } from "@/lib/slugify";
-import { blocksToStored, textToBlocks } from "./blocks";
+import { blocksToStored, quizTextToBlock, textToBlocks } from "./blocks";
 import type { LearningAudience } from "./queries";
-import { isFormat, isStage, isStartPoint } from "./taxonomy";
+import { isFormat, isStage, isStartPoint, isVerdict } from "./taxonomy";
 
 export type ActionResult<T = object> = { ok: true } & T | { ok: false; error: string };
 
@@ -46,6 +46,11 @@ export interface LearningArticleInput {
   sourcesText: string;
   /** An editorial format value, or empty for none. */
   format: string;
+  /** Myth Debugged (0119): a verdict value or empty, its note, the quiz text, the edition number or empty. */
+  verdict: string;
+  verdictNote: string;
+  quizText: string;
+  edition: string;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -61,12 +66,18 @@ function validateInput(input: LearningArticleInput): string | null {
   }
   if (input.sourcesText.length > 5000) return "Sources are too long.";
   if (input.format && !isFormat(input.format)) return "Pick a valid format.";
+  if (input.verdict && !isVerdict(input.verdict)) return "Pick one of the five verdicts.";
+  if (input.verdictNote.length > 600) return "Keep the verdict note under 600 characters.";
+  if (input.quizText.trim() && !quizTextToBlock(input.quizText)) {
+    return "The quiz needs a question, at least two options and one right answer marked with *.";
+  }
+  if (input.edition && !/^\d{1,3}$/.test(input.edition.trim())) return "The edition must be a number.";
   return null;
 }
 
 /**
- * The row to write, newest schema first: with the 0116 column, without it,
- * then only the original columns. The save steps down while the database
+ * The row to write, newest schema first: with the 0119 and 0116 columns, then
+ * without each in turn, then only the original columns. The save steps down while the database
  * lacks a column (migrations are applied by hand).
  */
 function articlePayloads(input: LearningArticleInput): object[] {
@@ -92,7 +103,14 @@ function articlePayloads(input: LearningArticleInput): object[] {
       .filter(Boolean),
   };
   const v3 = { format: input.format || null };
-  return [{ ...legacy, ...v2, ...v3 }, { ...legacy, ...v2 }, legacy];
+  const quiz = quizTextToBlock(input.quizText);
+  const v4 = {
+    verdict: input.verdict || null,
+    verdict_note: input.verdictNote.trim() || null,
+    quiz: quiz ? { question: quiz.question, options: quiz.options, ...(quiz.why ? { why: quiz.why } : {}) } : null,
+    edition: input.edition.trim() ? Number(input.edition.trim()) : null,
+  };
+  return [{ ...legacy, ...v2, ...v3, ...v4 }, { ...legacy, ...v2, ...v3 }, { ...legacy, ...v2 }, legacy];
 }
 
 /** Postgres 42703: a newer column isn't there yet. */

@@ -10,13 +10,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ContentBlocks } from "@/components/learn/content-blocks";
 import { useSubmitGuard } from "@/hooks/use-submit-guard";
-import { BODY_SYNTAX_HELP, blocksToText, textToBlocks } from "@/lib/learning/blocks";
-import { FORMATS, START_POINTS, STAGES } from "@/lib/learning/taxonomy";
+import { BODY_SYNTAX_HELP, blocksToText, quizBlockToText, quizTextToBlock, textToBlocks } from "@/lib/learning/blocks";
+import { FORMATS, MYTH_FORMAT, START_POINTS, STAGES, VERDICTS } from "@/lib/learning/taxonomy";
 import type { RealLearningArticle, RealLearningCategory, LearningAudience } from "@/lib/learning/queries";
 import { createLearningArticle, updateLearningArticle, type LearningArticleInput } from "@/lib/learning/actions";
 
 const NO_START = "none";
 const NO_FORMAT = "none";
+const NO_VERDICT = "none";
 
 export function LearningArticleForm({
   article,
@@ -41,12 +42,18 @@ export function LearningArticleForm({
   const [nextReviewOn, setNextReviewOn] = useState(article?.nextReviewOn ?? "");
   const [sourcesText, setSourcesText] = useState((article?.sources ?? []).join("\n"));
   const [format, setFormat] = useState<string>(article?.format ?? NO_FORMAT);
+  const [verdict, setVerdict] = useState<string>(article?.verdict ?? NO_VERDICT);
+  const [verdictNote, setVerdictNote] = useState(article?.verdictNote ?? "");
+  const [quizText, setQuizText] = useState(quizBlockToText(article?.quiz ?? null));
+  const [edition, setEdition] = useState(article?.edition ? String(article.edition) : "");
   const [showPreview, setShowPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { guard, reset } = useSubmitGuard();
 
   const audienceCategories = categories.filter((c) => c.audience === audience);
+  const isMyth = format === MYTH_FORMAT;
+  const quizPreview = quizText.trim() ? quizTextToBlock(quizText) : null;
   const previewBlocks = useMemo(() => (showPreview ? textToBlocks(bodyText) : []), [showPreview, bodyText]);
 
   const handleSubmit = guard((e: React.FormEvent) => {
@@ -68,6 +75,11 @@ export function LearningArticleForm({
       nextReviewOn,
       sourcesText,
       format: format === NO_FORMAT ? "" : format,
+      // Myth Debugged fields only count on a Myth Debugged edition.
+      verdict: isMyth && verdict !== NO_VERDICT ? verdict : "",
+      verdictNote: isMyth ? verdictNote : "",
+      quizText: isMyth ? quizText : "",
+      edition: isMyth ? edition : "",
     };
     startTransition(async () => {
       const result = article ? await updateLearningArticle(article.id, input) : await createLearningArticle(input);
@@ -178,6 +190,65 @@ export function LearningArticleForm({
         </Select>
         <p className="text-xs text-muted-foreground">Shown above the title. See the editorial style guide, section 4.</p>
       </div>
+
+      {isMyth && (
+        <fieldset className="flex flex-col gap-4 rounded-xl border border-terracotta/40 p-4">
+          <legend className="px-1 text-sm font-medium">Myth Debugged</legend>
+          <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="verdict">The Hayven verdict</Label>
+              <Select value={verdict} onValueChange={setVerdict}>
+                <SelectTrigger className="w-full" id="verdict">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_VERDICT}>No verdict yet</SelectItem>
+                  {VERDICTS.map((v) => (
+                    <SelectItem key={v.value} value={v.value}>
+                      {v.label}: {v.meaning}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="edition">Edition</Label>
+              <Input id="edition" inputMode="numeric" value={edition} onChange={(e) => setEdition(e.target.value)} placeholder="1" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="verdictNote">Verdict explanation</Label>
+            <Textarea
+              id="verdictNote"
+              value={verdictNote}
+              onChange={(e) => setVerdictNote(e.target.value)}
+              rows={2}
+              placeholder="One or two sentences shown under the verdict stamp and on the share image."
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="quiz">Myth or Fact? (shown before the article)</Label>
+            <Textarea
+              id="quiz"
+              value={quizText}
+              onChange={(e) => setQuizText(e.target.value)}
+              rows={5}
+              className="font-mono text-[13px] leading-relaxed"
+              placeholder={"The claim, as a parent would hear it\n- It's a fact\n* It's a myth\n- Not sure\nWhy: what the reader sees after answering"}
+            />
+            <p className="text-xs text-muted-foreground">
+              {quizText.trim()
+                ? quizPreview
+                  ? `Quiz OK: ${quizPreview.options.length} options, right answer “${quizPreview.options.find((o) => o.correct)?.text}”.`
+                  : "Needs a claim on the first line, at least two options, and the right one starting with *."
+                : "Optional. The claim on the first line, options starting with - , the evidence-based answer starting with *."}
+            </p>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Only publish once the verdict and every clinical statement are approved by the clinical reviewer.
+          </p>
+        </fieldset>
+      )}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="title">Title</Label>

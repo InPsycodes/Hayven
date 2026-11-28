@@ -7,9 +7,11 @@ import {
   isFormat,
   isStage,
   isStartPoint,
+  isVerdict,
   type LearnFormat,
   type LearnStage,
   type LearnStartPoint,
+  type Verdict,
 } from "./taxonomy";
 
 export type LearningAudience = "parent" | "therapist";
@@ -45,13 +47,33 @@ export interface RealLearningArticle {
   sources: string[];
   /** Editorial format label (0116); null when unassigned. */
   format: LearnFormat | null;
+  /** Myth Debugged fields (0119); null on ordinary articles. */
+  verdict: Verdict | null;
+  verdictNote: string | null;
+  quiz: MythQuiz | null;
+  edition: number | null;
 }
+
+/** The "Myth or Fact?" question: stored in the shape of a body check block. */
+export type MythQuiz = Extract<Block, { type: "check" }>;
 
 const LEGACY_COLUMNS =
   "id, slug, audience, category_id, title, excerpt, body, read_time, reviewed_by, image_url, featured, status, published_at, learning_categories(name)";
 const V0115_COLUMNS = `${LEGACY_COLUMNS}, start_point, stages, reviewer_credentials, reviewed_on, next_review_on, sources`;
+const V0116_COLUMNS = `${V0115_COLUMNS}, format`;
 /** Newest first: each step back drops the columns of one unapplied migration. */
-const COLUMN_SETS = [`${V0115_COLUMNS}, format`, V0115_COLUMNS, LEGACY_COLUMNS];
+const COLUMN_SETS = [
+  `${V0116_COLUMNS}, verdict, verdict_note, quiz, edition`,
+  V0116_COLUMNS,
+  V0115_COLUMNS,
+  LEGACY_COLUMNS,
+];
+
+function parseQuiz(value: unknown): MythQuiz | null {
+  if (!value || typeof value !== "object") return null;
+  const [block] = parseStoredBody([{ ...(value as object), type: "check" }]);
+  return block?.type === "check" ? block : null;
+}
 
 type ArticleRow = {
   id: string;
@@ -77,6 +99,11 @@ type ArticleRow = {
   sources?: unknown;
   // Absent until migration 0116 is applied.
   format?: string | null;
+  // Absent until migration 0119 is applied.
+  verdict?: string | null;
+  verdict_note?: string | null;
+  quiz?: unknown;
+  edition?: number | null;
 };
 
 function mapArticleRow(row: ArticleRow): RealLearningArticle {
@@ -102,6 +129,10 @@ function mapArticleRow(row: ArticleRow): RealLearningArticle {
     nextReviewOn: row.next_review_on ?? null,
     sources: Array.isArray(row.sources) ? row.sources.filter((s): s is string => typeof s === "string" && !!s.trim()) : [],
     format: isFormat(row.format) ? row.format : null,
+    verdict: isVerdict(row.verdict) ? row.verdict : null,
+    verdictNote: row.verdict_note ?? null,
+    quiz: parseQuiz(row.quiz),
+    edition: row.edition ?? null,
   };
 }
 
@@ -238,12 +269,14 @@ export interface LearningContentStats {
   therapistCategories: number;
   /** Learning Paths (0118); 0 before that migration. */
   paths: number;
+  /** Unread Myth Debugged suggestions (0119); 0 before that migration. */
+  newMythSuggestions: number;
 }
 
 /** Admin-only: headline counts for the Learning Center content dashboard. */
 export async function getLearningContentStats(): Promise<LearningContentStats> {
   const admin = createAdminClient();
-  const [published, drafts, parent, therapist, courses, lessons, categories, paths] = await Promise.all([
+  const [published, drafts, parent, therapist, courses, lessons, categories, paths, myths] = await Promise.all([
     admin.from("learning_articles").select("id", { count: "exact", head: true }).eq("status", "published"),
     admin.from("learning_articles").select("id", { count: "exact", head: true }).eq("status", "draft"),
     admin.from("learning_articles").select("id", { count: "exact", head: true }).eq("audience", "parent"),
@@ -252,6 +285,7 @@ export async function getLearningContentStats(): Promise<LearningContentStats> {
     admin.from("learning_lessons").select("id", { count: "exact", head: true }),
     admin.from("learning_categories").select("audience"),
     admin.from("learning_paths").select("id", { count: "exact", head: true }),
+    admin.from("myth_suggestions").select("id", { count: "exact", head: true }).eq("status", "new"),
   ]);
 
   const cats = categories.data ?? [];
@@ -265,6 +299,7 @@ export async function getLearningContentStats(): Promise<LearningContentStats> {
     parentCategories: cats.filter((c) => c.audience === "parent").length,
     therapistCategories: cats.filter((c) => c.audience === "therapist").length,
     paths: paths.count ?? 0,
+    newMythSuggestions: myths.count ?? 0,
   };
 }
 
@@ -283,4 +318,12 @@ export async function getAllLearningCategoriesForAdmin(): Promise<RealLearningCa
     audience: row.audience === "therapist" ? "therapist" : "parent",
     sortOrder: row.sort_order,
   }));
+}
+
+/** Published Myth Debugged editions, in edition order (unnumbered ones last, newest first). */
+export async function getMythEditions(): Promise<RealLearningArticle[]> {
+  const articles = await getRealLearningArticles("parent");
+  return articles
+    .filter((a) => a.format === "beyond-the-myths")
+    .sort((a, b) => (a.edition ?? Number.MAX_SAFE_INTEGER) - (b.edition ?? Number.MAX_SAFE_INTEGER));
 }

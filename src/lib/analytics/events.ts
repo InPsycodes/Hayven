@@ -26,6 +26,10 @@ export const ANALYTICS_EVENTS = {
   sessionCompleted: "session_completed",
   /** A therapist published a session report to a parent (server-side). */
   reportPublished: "report_published",
+  /** A reader answered a Myth Debugged "Myth or Fact?" quiz (edition + right/wrong only). */
+  mythQuizAnswered: "myth_quiz_answered",
+  /** A reader shared or saved a Myth Debugged verdict (edition + method only). */
+  mythVerdictShared: "myth_verdict_shared",
 } as const;
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS];
@@ -51,6 +55,7 @@ export const ALLOWED_PROP_KEYS: ReadonlySet<string> = new Set([
   "days_ahead", // coarse lead time
   "tier", // refund/plan tier enum
   "source", // internal enum for where an earning/event originated
+  "edition", // Myth Debugged edition number: public content, not a person
 ]);
 
 const MAX_STRING_LEN = 48;

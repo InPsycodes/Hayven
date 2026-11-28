@@ -12,6 +12,7 @@ import {
   EssentialReading,
   FeaturedStory,
   LearnSearch,
+  MythPromo,
   PathsSection,
   PathsTeaser,
   StageGrid,
@@ -210,6 +211,10 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
                     <PathsTeaser />
                   </section>
                 )}
+
+                <section aria-label="Myth Debugged" className="mt-6">
+                  <MythPromo />
+                </section>
 
                 <section aria-labelledby="stage-heading" className="mt-16">
                   <h2 id="stage-heading" className="mb-6 font-serif text-2xl text-care-ink md:text-3xl">

@@ -110,7 +110,7 @@ Activities must be safe, cheap or free, and possible in a typical Nigerian home.
 - Do children grow out of speech delays?
 - What actually happens during a developmental assessment?
 
-### 05 · Beyond the Myths
+### 05 · Myth Debugged (Beyond the Myths)
 
 **Purpose:** correct common misconceptions kindly, without mocking anyone who believed them.
 **Opens with:** the myth, stated fairly, and why it is easy to believe.
@@ -119,6 +119,8 @@ Activities must be safe, cheap or free, and possible in a typical Nigerian home.
 - Does screen time cause autism?
 - Is every late talker autistic?
 - Are tantrums a sign of bad parenting?
+
+This format is published as the **Myth Debugged** series, with its own look and a fixed verdict on every edition: TRUE, FALSE, MISLEADING, UNSUPPORTED or IT DEPENDS. Never invent a new verdict. Drafts for the first editions are in docs/learning-drafts/myth-debugged/.
 
 Myth articles need the strongest evidence of any format. State what the research shows, how confident we can be, and what is still unknown.
 
