@@ -39,6 +39,8 @@ export type AuditAction =
   | "dispute.open"
   | "dispute.resolve"
   | "payout.run"
+  | "payout.manual"
+  | "payout.export"
   | "booking.set_meeting_link"
   | "payment.mark_refunded"
   | "report_phrase.add"

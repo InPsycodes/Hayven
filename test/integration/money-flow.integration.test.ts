@@ -18,7 +18,7 @@ import { flutterwaveMock } from "./mocks";
 import { createPendingBooking, markNoShow } from "@/lib/booking/actions";
 import { finalizeBookingPayment } from "@/lib/booking/finalize-payment";
 import { initiateFlutterwavePayment } from "@/lib/payments/actions";
-import { runPayouts } from "@/lib/payouts/actions";
+import { recordManualPayout, runPayouts } from "@/lib/payouts/actions";
 import { recordSessionEarnings } from "@/lib/payouts/earnings";
 import { processRefund } from "@/lib/admin/actions";
 import { splitEarning, EARNING_HOLD_MS, DISPUTE_WINDOW_MS } from "@/lib/payouts/commission";
@@ -490,5 +490,69 @@ describe("E2 regression: a Paystack confirmation that lands after the 15-minute 
       .eq("gateway_reference", reference);
     expect(refundRows?.length).toBe(1);
     expect((refundRows?.[0].bookings as unknown as { status: string }).status).toBe("cancelled");
+  });
+});
+
+/**
+ * Manual payouts (paying by hand while automatic transfers are blocked by
+ * Flutterwave's IP allowlist): the record must match the money sent, and
+ * earnings recorded as paid must never be paid again by a run.
+ */
+describe("manual payouts", () => {
+  it("records a payout sent by hand: earnings paid, no Flutterwave transfer made", async () => {
+    const { bookingId, therapist, priceNaira } = await setupPayableEarning(15000);
+    const { net } = splitEarning(priceNaira);
+    await signInAs(await makeTestAdmin());
+
+    const result = await recordManualPayout(therapist.therapistProfileId, net, "FLW-MANUAL-0001");
+
+    expect(result).toEqual({ ok: true, amount: net, count: 1 });
+    expect(flutterwaveMock.initiateTransfer).not.toHaveBeenCalled();
+    const { data: earning } = await admin.from("therapist_earnings").select("status, payout_id").eq("booking_id", bookingId).single();
+    expect(earning?.status).toBe("paid");
+    const { data: payout } = await admin
+      .from("payouts")
+      .select("status, amount, transfer_reference, transfer_id, paid_at")
+      .eq("id", earning!.payout_id)
+      .single();
+    expect(payout).toMatchObject({ status: "paid", amount: net, transfer_reference: "FLW-MANUAL-0001", transfer_id: null });
+    expect(payout?.paid_at).toBeTruthy();
+    trackForCleanup("payouts", earning!.payout_id as string);
+  });
+
+  it("refuses an amount that doesn't match the cleared earnings, and records nothing", async () => {
+    const { bookingId, therapist, priceNaira } = await setupPayableEarning(15000);
+    const { net } = splitEarning(priceNaira);
+    await signInAs(await makeTestAdmin());
+
+    const result = await recordManualPayout(therapist.therapistProfileId, net + 1000, "FLW-MANUAL-0002");
+
+    expect(result.ok).toBe(false);
+    const { data: earning } = await admin.from("therapist_earnings").select("status, payout_id").eq("booking_id", bookingId).single();
+    expect(earning).toEqual({ status: "pending", payout_id: null });
+    const { count } = await admin.from("payouts").select("id", { count: "exact", head: true }).eq("therapist_id", therapist.therapistProfileId);
+    expect(count).toBe(0);
+  });
+
+  it("a payout run afterwards pays nothing more to that therapist", async () => {
+    const { bookingId, therapist, priceNaira } = await setupPayableEarning(15000);
+    const { net } = splitEarning(priceNaira);
+    await signInAs(await makeTestAdmin());
+
+    const manual = await recordManualPayout(therapist.therapistProfileId, net, "FLW-MANUAL-0003");
+    expect(manual.ok).toBe(true);
+    const run = await runPayouts();
+
+    expect(run.created).toBe(0);
+    expect(flutterwaveMock.initiateTransfer).not.toHaveBeenCalled();
+    const { data: earning } = await admin.from("therapist_earnings").select("payout_id").eq("booking_id", bookingId).single();
+    trackForCleanup("payouts", earning!.payout_id as string);
+  });
+
+  it("is refused for anyone who isn't an admin", async () => {
+    const { therapist, priceNaira, parent } = await setupPayableEarning(15000);
+    await signInAs(parent);
+    const result = await recordManualPayout(therapist.therapistProfileId, splitEarning(priceNaira).net, "FLW-MANUAL-0004");
+    expect(result).toEqual({ ok: false, error: "Not authorized." });
   });
 });

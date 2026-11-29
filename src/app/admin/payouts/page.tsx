@@ -3,6 +3,7 @@ import type { VariantProps } from "class-variance-authority";
 import { Card } from "@/components/ui/card";
 import { StatusBadge, type statusBadgeVariants } from "@/components/ui/status-badge";
 import { RunPayoutsButton } from "@/components/admin/run-payouts-button";
+import { ManualPayoutForm } from "@/components/admin/manual-payout-form";
 import { getPayoutPreview, getPayoutHistory } from "@/lib/payouts/queries";
 import { MIN_PAYOUT_NAIRA, EARNING_HOLD_MS } from "@/lib/payouts/commission";
 import { formatDate, formatNaira } from "@/data/format";
@@ -35,6 +36,19 @@ export default async function AdminPayoutsPage() {
         <div className="mt-4">
           <RunPayoutsButton eligibleCount={eligible.length} />
         </div>
+        <div className="mt-4 max-w-xl rounded-sm bg-white p-4 text-sm ring-1 ring-border">
+          <p className="font-medium text-charcoal">Paying by hand</p>
+          <p className="mt-1 text-muted-foreground">
+            While automatic transfers aren&apos;t available, download the payout sheet, send each transfer from the
+            Flutterwave dashboard or your bank, then use <span className="font-medium">Record manual payout</span> on
+            each row below so Hayven marks those earnings as paid.
+          </p>
+          {eligible.length > 0 && (
+            <a href="/admin/payouts/sheet" className="mt-2 inline-block font-medium text-rust-dark underline">
+              Download payout sheet (CSV)
+            </a>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col gap-6 px-6 pb-8 md:px-8">
@@ -64,6 +78,11 @@ export default async function AdminPayoutsPage() {
                         <StatusBadge tone="sage">Will pay</StatusBadge>
                       )}
                     </span>
+                    {p.eligible && (
+                      <div className="flex w-full justify-end">
+                        <ManualPayoutForm therapistId={p.therapistId} name={p.name} amountNaira={p.clearedNaira} />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -86,6 +105,7 @@ export default async function AdminPayoutsPage() {
                         <span className="text-charcoal">{h.therapistName}</span>{" "}
                         <span className="text-xs text-muted-foreground">
                           · {formatDate(h.createdAt)}
+                          {h.manual ? " · recorded manually" : ""}
                           {h.failureReason ? ` · ${h.failureReason}` : ""}
                         </span>
                       </span>

@@ -210,6 +210,121 @@ export async function runPayouts(): Promise<PayoutRunResult> {
   return { ok: true, created, paidNaira, skipped, errors };
 }
 
+export type ManualPayoutResult = { ok: true; amount: number; count: number } | { ok: false; error: string };
+
+/**
+ * Records a payout an admin has already sent by hand (from the Flutterwave
+ * dashboard or a bank app) while automatic transfers are blocked. Claims the
+ * therapist's cleared, unpaid earnings with the same atomic claim as
+ * runPayouts, so they can never be paid again by a run or another manual
+ * record, and marks them paid.
+ *
+ * `expectedNaira` is the amount the admin actually sent. If the claimable
+ * total differs (a new earning cleared since the payout sheet was
+ * downloaded, or a run paid some of them), nothing is recorded: the ledger
+ * must match the money that left the account.
+ *
+ * `reference` is the transfer reference from Flutterwave or the bank. Stored
+ * as the payout's transfer_reference, so if it is a Flutterwave reference a
+ * later transfer webhook (including a bank bounce) still finds this payout.
+ */
+export async function recordManualPayout(
+  therapistId: string,
+  expectedNaira: number,
+  reference: string
+): Promise<ManualPayoutResult> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") return { ok: false, error: "Not authorized." };
+
+  const ref = typeof reference === "string" ? reference.trim() : "";
+  if (ref.length < 3 || ref.length > 100) {
+    return { ok: false, error: "Enter the transfer reference from Flutterwave or your bank (3 to 100 characters)." };
+  }
+  if (!Number.isInteger(expectedNaira) || expectedNaira <= 0) {
+    return { ok: false, error: "Enter the amount you sent, in whole naira." };
+  }
+
+  const admin = createAdminClient();
+  const { data: earnings, error: readErr } = await admin
+    .from("therapist_earnings")
+    .select("id, net_amount")
+    .eq("therapist_id", therapistId)
+    .eq("status", "pending")
+    .is("payout_id", null)
+    .lte("payable_at", new Date().toISOString());
+  if (readErr) return { ok: false, error: readErr.message };
+  const plannedTotal = (earnings ?? []).reduce((sum, e) => sum + e.net_amount, 0);
+  if (!earnings || earnings.length === 0) return { ok: false, error: "This therapist has no cleared, unpaid earnings." };
+  if (plannedTotal !== expectedNaira) {
+    return {
+      ok: false,
+      error: `Cleared earnings now total ${formatNaira(plannedTotal)}, not ${formatNaira(expectedNaira)}. Nothing was recorded. Check what you sent and download the sheet again.`,
+    };
+  }
+
+  const { data: payout, error: pErr } = await admin
+    .from("payouts")
+    .insert({
+      therapist_id: therapistId,
+      amount: plannedTotal,
+      earning_count: earnings.length,
+      status: "processing",
+      transfer_reference: ref,
+    })
+    .select("id")
+    .single();
+  if (pErr || !payout) return { ok: false, error: pErr?.message ?? "Couldn't create the payout record." };
+
+  // The same atomic claim as runPayouts: only earnings still unclaimed come back.
+  const { data: claimed, error: claimErr } = await admin
+    .from("therapist_earnings")
+    .update({ payout_id: payout.id })
+    .in(
+      "id",
+      earnings.map((e) => e.id)
+    )
+    .is("payout_id", null)
+    .select("id, net_amount");
+  const claimedTotal = (claimed ?? []).reduce((sum, e) => sum + e.net_amount, 0);
+  if (claimErr || claimedTotal !== expectedNaira) {
+    // Something claimed part of this at the same moment: undo everything.
+    if (claimed?.length) await admin.from("therapist_earnings").update({ payout_id: null }).eq("payout_id", payout.id);
+    await admin.from("payouts").delete().eq("id", payout.id);
+    return {
+      ok: false,
+      error: claimErr?.message ?? "Some of these earnings were just paid another way. Nothing was recorded; refresh and check.",
+    };
+  }
+
+  const paidAt = new Date().toISOString();
+  await admin.from("payouts").update({ status: "paid", paid_at: paidAt }).eq("id", payout.id);
+  await admin.from("therapist_earnings").update({ status: "paid" }).eq("payout_id", payout.id);
+
+  const [profile] = await loadPayoutProfiles(admin, [therapistId]);
+  if (profile?.user_id) {
+    await createNotification({
+      userId: profile.user_id,
+      type: "payment_receipt",
+      title: "Payout sent",
+      body: profile.clinics
+        ? `A payout of ${formatNaira(claimedTotal)} for your sessions has been sent to ${profile.clinics.name}'s account.`
+        : `A payout of ${formatNaira(claimedTotal)} has been sent to your bank account.`,
+      url: "/therapist/earnings",
+    });
+  }
+
+  await logAuditEvent({
+    actor: session,
+    action: "payout.manual",
+    entityType: "payout",
+    entityId: payout.id,
+    metadata: { amount: claimedTotal, earnings: claimed?.length ?? 0, therapistId },
+  });
+  revalidatePath("/admin/payouts");
+  revalidatePath("/therapist/earnings");
+  return { ok: true, amount: claimedTotal, count: claimed?.length ?? 0 };
+}
+
 interface PayoutClinic {
   id: string;
   name: string;

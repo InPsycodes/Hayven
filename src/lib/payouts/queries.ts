@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSession } from "@/lib/auth/session";
 import { MIN_PAYOUT_NAIRA } from "@/lib/payouts/commission";
+import { getBanks } from "@/lib/payments/banks";
+import type { PayoutSheetRow } from "@/lib/payouts/sheet-csv";
 
 export interface EarningsSummary {
   /** Net naira earned but not yet past the EARNING_HOLD_MS hold. */
@@ -152,6 +154,57 @@ export async function getPayoutPreview(): Promise<PayoutPreviewRow[]> {
     .sort((a, b) => b.clearedNaira - a.clearedNaira);
 }
 
+/**
+ * Admin-only: who to pay by hand right now, with full bank details, for the
+ * payout sheet download. Exactly the rows a payout run would pay (cleared,
+ * unpaid, at or above the minimum, bank on file), paid to the clinic's
+ * account where the therapist belongs to one. The caller checks the session.
+ */
+export async function getPayoutSheetRows(): Promise<PayoutSheetRow[]> {
+  const preview = (await getPayoutPreview()).filter((p) => p.eligible);
+  if (preview.length === 0) return [];
+
+  const admin = createAdminClient();
+  type SheetProfile = {
+    id: string;
+    bank_code: string | null;
+    bank_account_number: string | null;
+    bank_account_name: string | null;
+    clinics?: { name: string; bank_code: string | null; bank_account_number: string | null; bank_account_name: string | null } | null;
+  };
+  const ids = preview.map((p) => p.therapistId);
+  const base = "id, bank_code, bank_account_number, bank_account_name";
+  const withClinic = await admin
+    .from("therapist_profiles")
+    .select(`${base}, clinics(name, bank_code, bank_account_number, bank_account_name)`)
+    .in("id", ids);
+  const profiles = (
+    withClinic.error ? (await admin.from("therapist_profiles").select(base).in("id", ids)).data : withClinic.data
+  ) as unknown as SheetProfile[] | null;
+  const profById = new Map((profiles ?? []).map((p) => [p.id, p]));
+  const bankNames = new Map((await getBanks()).map((b) => [b.code, b.name]));
+
+  return preview.map((p) => {
+    const prof = profById.get(p.therapistId);
+    const clinic = prof?.clinics ?? null;
+    const account = clinic ?? prof;
+    const code = account?.bank_code ?? "";
+    return {
+      payee: clinic?.name ?? p.name,
+      therapist: p.name,
+      accountName: account?.bank_account_name ?? "",
+      bankName: bankNames.get(code) ?? "",
+      bankCode: code,
+      accountNumber: account?.bank_account_number ?? "",
+      amountNaira: p.clearedNaira,
+      items: p.earningCount,
+      narration: clinic
+        ? `Hayven payout for ${p.name}, ${p.earningCount} item${p.earningCount === 1 ? "" : "s"}`
+        : `Hayven payout, ${p.earningCount} item${p.earningCount === 1 ? "" : "s"}`,
+    };
+  });
+}
+
 export interface PayoutHistoryRow {
   id: string;
   therapistName: string;
@@ -161,13 +214,15 @@ export interface PayoutHistoryRow {
   failureReason: string | null;
   createdAt: string;
   paidAt: string | null;
+  /** Sent by hand and recorded with recordManualPayout (no Flutterwave transfer id). */
+  manual: boolean;
 }
 
 export async function getPayoutHistory(limit = 50): Promise<PayoutHistoryRow[]> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("payouts")
-    .select("id, amount, earning_count, status, failure_reason, created_at, paid_at, therapist_profiles(users(full_name))")
+    .select("id, amount, earning_count, status, failure_reason, created_at, paid_at, transfer_id, therapist_profiles(users(full_name))")
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error || !data) return [];
@@ -182,6 +237,7 @@ export async function getPayoutHistory(limit = 50): Promise<PayoutHistoryRow[]> 
     failureReason: p.failure_reason,
     createdAt: p.created_at,
     paidAt: p.paid_at,
+    manual: p.status === "paid" && !p.transfer_id,
   }));
 }
 
