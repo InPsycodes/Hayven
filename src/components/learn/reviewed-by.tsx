@@ -27,23 +27,27 @@ export function ReviewedBy({
   >;
   heading?: string;
 }) {
-  if (!article.reviewedBy) return null;
+  // Without a reviewer the section still lists the sources, under a plain
+  // "Sources" heading, and never claims a review that hasn't happened.
+  if (!article.reviewedBy && article.sources.length === 0) return null;
   return (
     <section
       aria-labelledby="reviewed-heading"
       className="mt-10 flex flex-col gap-3 rounded-2xl bg-ivory/60 px-6 py-5 text-sm leading-relaxed text-ink-soft"
     >
       <h2 id="reviewed-heading" className="text-xs font-semibold tracking-[0.1em] text-rust-dark uppercase">
-        {heading}
+        {article.reviewedBy ? heading : "Sources"}
       </h2>
-      <p className="flex items-start gap-3">
-        <IconCircleCheck size={20} stroke={1.75} className="mt-0.5 shrink-0 text-success-text" aria-hidden />
-        <span>
-          <span className="block font-semibold text-charcoal">{article.reviewedBy}</span>
-          {article.reviewerCredentials && <span className="block">{article.reviewerCredentials}</span>}
-        </span>
-      </p>
-      {(article.publishedAt || article.reviewedOn || article.nextReviewOn) && (
+      {article.reviewedBy && (
+        <p className="flex items-start gap-3">
+          <IconCircleCheck size={20} stroke={1.75} className="mt-0.5 shrink-0 text-success-text" aria-hidden />
+          <span>
+            <span className="block font-semibold text-charcoal">{article.reviewedBy}</span>
+            {article.reviewerCredentials && <span className="block">{article.reviewerCredentials}</span>}
+          </span>
+        </p>
+      )}
+      {article.reviewedBy && (article.publishedAt || article.reviewedOn || article.nextReviewOn) && (
         <p>
           {[
             article.publishedAt && `Published ${formatLearnDate(article.publishedAt)}`,

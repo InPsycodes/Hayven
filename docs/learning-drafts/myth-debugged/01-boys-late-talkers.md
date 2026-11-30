@@ -1,6 +1,6 @@
 # Myth Debugged 01: "Apparently, boys are just late talkers. Hmm…"
 
-**Pillar:** Child development · **Reviewer:** speech and language therapist · **Status:** draft v1
+**Pillar:** Child development · **Reviewer:** speech and language therapist · **Status:** draft v2, sources checked by the editor, awaiting clinical review
 
 ## Review checklist
 
@@ -45,11 +45,11 @@ It sounds reassuring. It might even match what happened in your own family. But 
 
 Partly from real life. Many families remember a boy who said very little at two and was chatting away by four, and those stories get passed on.
 
-And partly from research. Some studies have found small differences, on average, between groups of boys and girls in early language. [CHECK] Over time, "on average, slightly" has a way of becoming "boys are just like that".
+And partly from research. Some studies have found small differences, on average, between groups of boys and girls in early language. Over time, "on average, slightly" has a way of becoming "boys are just like that".
 
 ## Let's debug it
 
-Here is the problem with using an average for one child: an average difference between groups tells you nothing about whether a particular child is on track. Plenty of boys talk early. Plenty of girls talk late. And where research does find differences, they tend to be small and depend on the child's age and on what exactly is being measured. [CHECK]
+Here is the problem with using an average for one child: an average difference between groups tells you nothing about whether a particular child is on track. Plenty of boys talk early. Plenty of girls talk late. And where research does find differences, they tend to be small and depend on the child's age and on what exactly is being measured.
 
 :::tip The one-line version
 Being a boy is not a developmental assessment.
@@ -59,13 +59,13 @@ Being a boy is not a developmental assessment.
 
 Absolutely. Children don't all walk, talk or play at exactly the same time. But "every child is different" shouldn't become a reason to ignore a concern.
 
-Milestones are useful reference points. For example, by about 18 months most children try to say three or more words besides "mama" or "dada", and by about 2 years most say two words together, like "more milk". [CHECK] A milestone is not a deadline for every child, but it is a good reason to pay attention when a skill hasn't appeared yet.
+Milestones are useful reference points. For example, by about 18 months most children try to say three or more words besides "mama" or "dada", and by about 2 years most say two words together, like "more milk". A milestone is not a deadline for every child, but it is a good reason to pay attention when a skill hasn't appeared yet.
 
 **What about homes with more than one language?**
 
 A child might hear English at school, Yoruba from their grandparents, Pidgin from their cousins and another language at home. Some parents worry this is confusing them.
 
-The evidence doesn't support the idea that learning more than one language causes a speech or language disorder. [CHECK] A multilingual child may mix languages in one sentence, or know some words in one language and not another. That's common and expected, and a good assessment looks at all the languages a child uses.
+The evidence doesn't support the idea that learning more than one language causes a speech or language disorder. A multilingual child may mix languages in one sentence, or know some words in one language and not another. That's common and expected, and a good assessment looks at all the languages a child uses.
 
 So please don't stop speaking your home language to "help" your child talk.
 
@@ -97,7 +97,7 @@ You don't need expensive toys. These fit into an ordinary day:
 4. **Pause.** After a question, count to five before answering for them.
 5. **Use the language you know best.** Warm, natural talk beats forcing yourself into a language you're less comfortable in.
 
-None of these replace an assessment if you're worried. If you are, speak to a paediatrician or a speech and language therapist, and ask whether a hearing check is a good idea too. [CHECK]
+None of these replace an assessment if you're worried. If you are, speak to a paediatrician or a speech and language therapist, and ask whether a hearing check is a good idea too.
 
 :::summary A note from Hayven
 You are not overreacting by asking questions about your child's development. You are paying attention.
@@ -105,12 +105,12 @@ You are not overreacting by asking questions about your child's development. You
 
 ---
 
-## Sources to verify
+## Sources
 
-1. Etchell A. and colleagues (2018). A systematic literature review of sex differences in childhood language and brain development. *Neuropsychologia.* Confirm details and summary.
-2. US Centers for Disease Control and Prevention. Developmental milestones (revised 2022). Confirm 18-month and 2-year communication milestones.
-3. American Speech-Language-Hearing Association. Guidance on multilingual children and language disorders. Confirm the page and its wording.
-4. US National Institute on Deafness and Other Communication Disorders. Speech and language developmental milestones (optional supporting source).
+1. Etchell A., Adhikari A., Weinberg L. S., Choo A. L., Garnett E. O., Chow H. M., Chang S.-E. (2018). A systematic literature review of sex differences in childhood language and brain development. Neuropsychologia 114: 19–31.
+2. US Centers for Disease Control and Prevention. Learn the Signs. Act Early: developmental milestones (revised 2022), 18 months and 2 years.
+3. American Speech-Language-Hearing Association. Multilingual service delivery in audiology and speech-language pathology (Practice Portal).
+4. US National Institute on Deafness and Other Communication Disorders. Speech and language developmental milestones.
 
 ## Social package
 

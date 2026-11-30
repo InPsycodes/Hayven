@@ -1,6 +1,6 @@
 # Myth Debugged 02: "Spare the rod, spoil the child? Let's think about that."
 
-**Pillar:** Nigerian parenting beliefs · **Reviewer:** child or developmental psychologist · **Status:** draft v1
+**Pillar:** Nigerian parenting beliefs · **Reviewer:** child or developmental psychologist · **Status:** draft v2, sources checked by the editor, awaiting clinical review
 
 ## Review checklist
 
@@ -46,7 +46,7 @@ For many families, a smack is simply what discipline looks like. It's how they w
 
 ## So, where did that come from?
 
-Many families connect the saying to the Bible, to a verse in Proverbs about the rod and discipline. The exact wording most of us know comes from a much later English poem. [CHECK] Faith communities read the verse in different ways, and this article doesn't try to interpret scripture. It looks at what child development research has found.
+Many families connect the saying to the Bible, to a verse in Proverbs about the rod and discipline. The exact wording most of us know comes from a much later source, a 17th-century English poem called Hudibras. Faith communities read the verse in different ways, and this article doesn't try to interpret scripture. It looks at what child development research has found.
 
 The saying also lasts because it seems to work. A child who is smacked often does stop, right away. That quick result is very convincing.
 
@@ -63,7 +63,7 @@ They are not the same thing. A child can learn boundaries without being hit.
 
 It can stop a behaviour in the moment. But a child who goes quiet because they're afraid hasn't necessarily learned why the behaviour was wrong, how to handle the feeling behind it, or what to do instead next time.
 
-Large reviews of the research link physical punishment with more behaviour problems over time, and with harms to children's mental and physical health and their emotional and social development. They don't find benefits that other forms of discipline can't provide. [CHECK] Children's doctors' organisations advise parents against smacking and recommend clear limits, redirection and praise for good behaviour instead. [CHECK]
+Large reviews of the research link physical punishment with more behaviour problems over time, and with harms to children's mental and physical health and their emotional and social development. They haven't found any benefits for children. Children's doctors' organisations advise parents against smacking and recommend clear limits, redirection and praise for good behaviour instead.
 
 :::tip The one-line version
 A quiet child is not always a child who has understood.
@@ -79,7 +79,7 @@ We don't need to deny anyone's experience to look at the evidence. A parent can 
 
 - Children need boundaries, consistency and consequences. That part of the saying is right.
 - Those lessons can be taught without physical punishment, and research suggests they stick better that way.
-- Shouting, shaming and threats carry similar risks to smacking. The aim is calm, firm teaching. [CHECK]
+- Shouting, shaming and humiliating children can also cause harm. The aim is calm, firm teaching.
 
 ## Try this instead
 
@@ -94,7 +94,7 @@ We don't need to deny anyone's experience to look at the evidence. A parent can 
 Parenting is exhausting, and everyone has moments they regret. What matters is what happens next. Take a moment to calm down. If you frightened or hurt your child, say sorry in a way they can understand, and repair things. You can keep a boundary and still show that adults take responsibility for their behaviour too.
 
 :::warning If a child is being hurt
-If you are worried that a child is being seriously hurt, at home or anywhere else, speak to a professional you trust, such as a doctor, a therapist or the child's school. [CHECK: wording and whether to name Nigerian support services]
+If you are worried that a child is being seriously hurt, at home or anywhere else, speak to a professional you trust, such as a doctor, a therapist or the child's school.
 :::
 
 :::summary A note from Hayven
@@ -103,12 +103,12 @@ You can raise a respectful child without raising a fearful one.
 
 ---
 
-## Sources to verify
+## Sources
 
-1. World Health Organization. Corporal punishment and health (fact sheet). Confirm the current version and date.
-2. World Health Organization. Report on the public health impact of corporal punishment of children. Confirm title, year and the "no positive outcomes" finding.
-3. Sege R. D., Siegel B. S. (2018). Effective discipline to raise healthy children. *Pediatrics* 142(6). American Academy of Pediatrics policy statement. Confirm, and any reaffirmation date.
-4. Origin of the phrase: Samuel Butler, *Hudibras*; Proverbs 13:24. Confirm, or remove the detail.
+1. World Health Organization (2025). Corporal punishment of children and health. Fact sheet, 20 August 2025.
+2. World Health Organization (2025). Corporal punishment of children: the public health impact. Geneva: WHO.
+3. Sege R. D., Siegel B. S., Council on Child Abuse and Neglect, Committee on Psychosocial Aspects of Child and Family Health (2018). Effective discipline to raise healthy children. Pediatrics 142(6): e20183112.
+4. Origin of the phrase: Samuel Butler, Hudibras, part II (1664); Proverbs 13:24.
 
 ## Social package
 

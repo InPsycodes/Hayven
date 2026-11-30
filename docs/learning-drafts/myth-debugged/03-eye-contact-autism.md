@@ -1,6 +1,6 @@
 # Myth Debugged 03: "They make eye contact, so they can't be autistic? Hmm…"
 
-**Pillar:** Autism and neurodiversity · **Reviewer:** developmental psychologist or autism specialist · **Status:** draft v1
+**Pillar:** Autism and neurodiversity · **Reviewer:** developmental psychologist or autism specialist · **Status:** draft v2, sources checked by the editor, awaiting clinical review
 
 ## Review checklist
 
@@ -51,7 +51,7 @@ It's well meant. But it rests on the idea that autism always looks one particula
 
 ## So, where did that come from?
 
-Differences in eye contact are one of the best-known descriptions of autism. They appear in films and on television, and in some of the questions professionals ask during screening. [CHECK] Over time, one possible sign has turned into a popular test: "makes eye contact, so not autistic".
+Differences in eye contact are one of the best-known descriptions of autism. They appear in films and on television, and in some of the questions professionals ask during screening. Over time, one possible sign has turned into a popular test: "makes eye contact, so not autistic".
 
 ## Let's debug it
 
@@ -59,7 +59,7 @@ Eye contact is one part of how people communicate without words. Some autistic p
 
 An autistic child may also smile, be very affectionate with family, enjoy playing with others and talk well.
 
-In fact, UK clinical guidance specifically tells professionals not to rule out autism because a child has good eye contact, smiles, shows affection to family, plays pretend or met their language milestones. [CHECK]
+In fact, UK clinical guidance specifically tells professionals not to rule out autism because a child has good eye contact, smiles, shows affection to family, plays pretend or met their language milestones.
 
 :::tip The one-line version
 One behaviour can never confirm autism, and it can never rule it out either.
@@ -67,7 +67,7 @@ One behaviour can never confirm autism, and it can never rule it out either.
 
 **So what is autism?**
 
-Autism is a difference in how a person's brain develops. It is understood through a pattern of differences in two areas: social communication and interaction, and repetitive or very focused behaviours, interests or routines, often including sensory differences. [CHECK] It shows up differently in every child. Some autistic children:
+Autism is a difference in how a person's brain develops. It is understood through a pattern of differences in two areas: social communication and interaction, and repetitive or very focused behaviours, interests or routines, often including sensory differences. It shows up differently in every child. Some autistic children:
 
 - Talk a lot, while others use fewer words or communicate in other ways
 - Enjoy being with people but find some social situations hard to read
@@ -79,7 +79,7 @@ Not every autistic child has all of these, and some children who aren't autistic
 
 **Does autism always show early?**
 
-Not always. Some signs are noticed in the first years. Others become clearer as social demands grow, for example when a child starts school or friendships get more complex. [CHECK]
+Not always. Some signs are noticed in the first years. Others become clearer as social demands grow, for example when a child starts school or friendships get more complex.
 
 ## What should parents know?
 
@@ -96,7 +96,7 @@ These aren't a test you can do at home. They're observations that help a profess
 
 1. **Write down what you notice.** What happens, when it started, and where it shows most: at home, at school, with family.
 2. **Ask people who know your child.** A teacher or a regular carer may see things you don't.
-3. **Talk to a professional.** A paediatrician or developmental specialist can tell you whether an assessment makes sense. An assessment usually includes your child's developmental history, conversations with you, and observing your child. [CHECK]
+3. **Talk to a professional.** A paediatrician or developmental specialist can tell you whether an assessment makes sense. An assessment usually includes your child's developmental history, conversations with you, and observing your child.
 
 Asking for an assessment doesn't mean you've decided your child is autistic. It means you want to understand them better.
 
@@ -106,12 +106,12 @@ A child doesn't have to fit a stereotype to deserve understanding and support.
 
 ---
 
-## Sources to verify
+## Sources
 
-1. National Institute for Health and Care Excellence (NICE). Autism spectrum disorder in under 19s: recognition, referral and diagnosis (CG128). Confirm the eye contact recommendation and current wording.
-2. US Centers for Disease Control and Prevention. Signs and symptoms of autism spectrum disorder. Confirm.
-3. US Centers for Disease Control and Prevention. Clinical testing and diagnosis for autism spectrum disorder. Confirm.
-4. American Psychiatric Association. DSM-5-TR criteria for autism spectrum disorder (for the plain-language description).
+1. National Institute for Health and Care Excellence (2011, updated 2017). Autism spectrum disorder in under 19s: recognition, referral and diagnosis (CG128).
+2. US Centers for Disease Control and Prevention. Signs and symptoms of autism spectrum disorder.
+3. US Centers for Disease Control and Prevention. Clinical testing and diagnosis for autism spectrum disorder.
+4. American Psychiatric Association (2022). Diagnostic and Statistical Manual of Mental Disorders, fifth edition, text revision (DSM-5-TR): autism spectrum disorder.
 
 ## Social package
 

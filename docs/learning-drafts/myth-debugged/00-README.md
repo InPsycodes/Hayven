@@ -1,7 +1,7 @@
-# Myth Debugged: first three editions (drafts for clinical review)
+# Myth Debugged: first five editions (drafts for clinical review)
 
 **For:** Dr Abike, clinical review before anything is published
-**Status:** drafts. Nothing here is live. Verdicts, clinical statements and sources need your approval.
+**Status:** drafts, sources checked by the editor (30 Nov 2026). Nothing here is live. Verdicts and clinical statements need your approval.
 **Series design:** https://claude.ai/artifact/Ft8fGiCPqxnzuC5bt7AJwi (series page, edition page, share images)
 
 | # | Headline | Proposed verdict | Reviewer needed |
@@ -9,6 +9,8 @@
 | 01 | Apparently, boys are just late talkers. Hmm… | MISLEADING | Speech and language therapist |
 | 02 | Spare the rod, spoil the child? Let's think about that. | FALSE | Child or developmental psychologist |
 | 03 | They make eye contact, so they can't be autistic? Hmm… | FALSE | Developmental psychologist or autism specialist |
+| 04 | Cartoons will teach them to talk. Hmm… | MISLEADING | Speech and language therapist |
+| 05 | Don't worry, they'll grow out of the stammer. Hmm… | IT DEPENDS | Speech and language therapist |
 
 ## How these drafts were prepared
 
@@ -29,4 +31,4 @@
 
 ## Publishing (after approval)
 
-The site needs three small additions before these can go live in their full form: a verdict field, the "Myth or Fact?" quiz, and the automatic share image. Until those are built, an edition can still be published as a normal article using the body text, with the verdict written into the final section.
+The verdict, the "Myth or Fact?" quiz and the share image are built. docs/ops/load-myth-debugged-01-05.sql loads all five editions into Admin › Learning as drafts. Regenerate it after any change to these files (the generator reads them directly). Then fill in the reviewer's name, credentials and review date on each edition in the editor, preview it on a phone, and click Publish.
