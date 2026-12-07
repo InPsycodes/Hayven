@@ -80,8 +80,10 @@ export async function reviewVerificationRequestReal(
       .from("therapist_profiles")
       .update({
         verification_status: "verified",
+        // Only what the review covers: the uploaded credentials. Good standing
+        // with the body isn't checked, so the badge mustn't claim it.
         verified_badge_label: credential?.issuing_body
-          ? `Verified ${initials} Member in Good Standing`
+          ? `Verified ${initials} credentials`
           : "Verified",
         updated_at: new Date().toISOString(),
       })

@@ -101,12 +101,6 @@ export default async function TherapistProfilePage({ params }: TherapistPageProp
       : 0,
   };
 
-  const verificationChecks = [
-    `${therapist.verifiedBadgeLabel} status confirmed`,
-    `${therapist.yearsPracticing} years verified clinical experience`,
-    "Identity confirmed by Hayven admin",
-  ];
-
   return (
     <>
       {/* Embeds therapist-editable fields (bio, location) -- safeJsonLdStringify escapes
@@ -172,13 +166,19 @@ export default async function TherapistProfilePage({ params }: TherapistPageProp
 
           <Card className="p-6">
             <h2 className="font-heading text-base text-charcoal">Verification</h2>
+            {/* Claim only what the admin review covers: the uploaded credentials.
+                Identity, experience and good standing aren't checked. */}
             <div className="mt-3 flex flex-col gap-2.5">
-              {verificationChecks.map((check) => (
-                <div key={check} className="flex items-start gap-2 text-sm text-charcoal">
-                  <IconCircleCheck size={17} stroke={1.75} className="mt-0.5 shrink-0 text-success-text" />
-                  {check}
-                </div>
-              ))}
+              <div className="flex items-start gap-2 text-sm text-charcoal">
+                <IconCircleCheck size={17} stroke={1.75} className="mt-0.5 shrink-0 text-success-text" />
+                Professional credentials reviewed by the Hayven team
+              </div>
+              {therapist.yearsPracticing > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {therapist.yearsPracticing} {therapist.yearsPracticing === 1 ? "year" : "years"} in practice, as
+                  stated by the therapist.
+                </p>
+              )}
             </div>
           </Card>
 

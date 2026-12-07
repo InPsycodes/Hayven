@@ -276,13 +276,16 @@
 .learn-paper {
   color-scheme: light;
 
+  /* Parchment rather than white, so the panel sits calmly in the warm-dark
+     page instead of glaring. Terracotta is a shade deeper than :root to keep
+     link text at AA (about 5.2:1) on the darker paper. */
   --charcoal: #1a1a1a;
-  --ink-soft: #4a4744;
-  --canvas-white: #faf8f6;
+  --ink-soft: #453f38;
+  --canvas-white: #ece3d1;
   --paper: #dcd3be;
   --ivory: #e5decf;
-  --inset: #f6f4f0;
-  --terracotta: #9c5934;
+  --inset: #e0d4bd;
+  --terracotta: #8a4d2b;
   --terracotta-fill: #9c5934;
   --rust-dark: #7c4527;
   --rust-light: #b8734c;
