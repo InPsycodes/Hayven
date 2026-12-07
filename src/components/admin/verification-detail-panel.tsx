@@ -10,7 +10,11 @@ import type { VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { formatDate, initialsFromName } from "@/data/format";
 import { useSubmitGuard } from "@/hooks/use-submit-guard";
-import { reviewVerificationRequestReal, type VerificationDecision } from "@/lib/admin/actions";
+import {
+  reviewVerificationRequestReal,
+  type VerificationChecks,
+  type VerificationDecision,
+} from "@/lib/admin/actions";
 import type { RealVerificationRequest } from "@/lib/admin/queries";
 
 type Tone = NonNullable<VariantProps<typeof statusBadgeVariants>["tone"]>;
@@ -31,11 +35,25 @@ export function VerificationDetailPanel({ request }: { request: RealVerification
   const isResolved = request.status === "approved" || request.status === "rejected";
   const { guard, reset } = useSubmitGuard();
 
+  // Ticks belong to one request: switching to another request starts unticked,
+  // so a check confirmed for one therapist can never carry over to the next.
+  const [ticked, setTicked] = useState<{ requestId: string; checks: VerificationChecks }>({
+    requestId: request.id,
+    checks: NO_CHECKS,
+  });
+  const checks = ticked.requestId === request.id ? ticked.checks : NO_CHECKS;
+  const toggle = (key: keyof VerificationChecks) =>
+    setTicked({ requestId: request.id, checks: { ...checks, [key]: !checks[key] } });
+  const canApprove = checks.certificateMatches && checks.membershipConfirmed;
+  const hasInsurance = request.credentials.some(
+    (c) => c.documentType === "insurance" && !!c.expiresOn && c.expiresOn > new Date().toISOString().slice(0, 10)
+  );
+
   const act = guard((action: VerificationDecision) => {
     setPendingAction(action);
     setError(null);
     startTransition(async () => {
-      const result = await reviewVerificationRequestReal(request.id, action);
+      const result = await reviewVerificationRequestReal(request.id, action, checks);
       if (!result.ok) {
         setError(result.error);
         reset();
@@ -120,15 +138,33 @@ export function VerificationDetailPanel({ request }: { request: RealVerification
       <div className="px-6 pb-6 md:px-8">
         <Card lift className="p-5">
           <h3 className="label-micro text-muted-foreground">Verification checklist</h3>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Tick only what you have checked yourself. Approval needs the first two.
+          </p>
           <div className="mt-3 flex flex-col gap-3">
-            <ChecklistRow checked label="Certificate matches claimed credential" />
-            <ChecklistRow checked label="Membership number confirmed with the professional body" />
-            <ChecklistRow checked={false} label='Membership status confirmed "in good standing"' />
+            <CheckboxRow
+              checked={checks.certificateMatches}
+              onChange={() => toggle("certificateMatches")}
+              disabled={isResolved}
+              label="Certificate matches the claimed credential"
+              required
+            />
+            <CheckboxRow
+              checked={checks.membershipConfirmed}
+              onChange={() => toggle("membershipConfirmed")}
+              disabled={isResolved}
+              label="Membership number confirmed with the professional body"
+              required
+            />
+            <CheckboxRow
+              checked={checks.goodStanding}
+              onChange={() => toggle("goodStanding")}
+              disabled={isResolved}
+              label='Membership status confirmed "in good standing" (optional, recorded but not shown to parents)'
+            />
             <ChecklistRow
-              checked={request.credentials.some(
-                (c) => c.documentType === "insurance" && !!c.expiresOn && c.expiresOn > new Date().toISOString().slice(0, 10)
-              )}
-              label="Current professional indemnity insurance uploaded (check the certificate matches)"
+              checked={hasInsurance}
+              label="Current professional indemnity insurance uploaded (automatic; check the certificate matches)"
             />
           </div>
         </Card>
@@ -137,9 +173,14 @@ export function VerificationDetailPanel({ request }: { request: RealVerification
       {error && <p className="px-6 text-sm text-error-text md:px-8">{error}</p>}
 
       <div className="mt-auto flex flex-wrap gap-3 border-t border-charcoal/10 px-6 py-5 md:px-8">
+        {!isResolved && !canApprove && (
+          <p className="w-full text-xs text-muted-foreground">
+            Tick the certificate and membership checks to approve.
+          </p>
+        )}
         <Button
           onClick={() => act("approved")}
-          disabled={isPending || isResolved}
+          disabled={isPending || isResolved || !canApprove}
           className="flex-1 min-w-40"
         >
           {isPending && pendingAction === "approved"
@@ -176,6 +217,39 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+const NO_CHECKS: VerificationChecks = { certificateMatches: false, membershipConfirmed: false, goodStanding: false };
+
+function CheckboxRow({
+  checked,
+  onChange,
+  disabled,
+  label,
+  required,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  label: string;
+  required?: boolean;
+}) {
+  return (
+    <label className={cn("flex items-start gap-2.5", disabled ? "cursor-default opacity-70" : "cursor-pointer")}>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        className="mt-0.5 size-4 shrink-0 accent-terracotta-fill"
+      />
+      <span className="text-sm text-charcoal">
+        {label}
+        {required && <span className="text-muted-foreground"> (required)</span>}
+      </span>
+    </label>
+  );
+}
+
+/** A row the admin can't tick: it reflects what's on file. */
 function ChecklistRow({ checked, label }: { checked: boolean; label: string }) {
   return (
     <div className="flex items-center gap-2.5">

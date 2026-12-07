@@ -50,7 +50,7 @@ export const FEATURED_ARTICLE: Article = {
   readTime: "6 min read",
   excerpt:
     "A calm, practical first step for parents noticing a speech gap: what's worth watching for, and when to talk to a specialist.",
-  reviewedBy: "Reviewed by a licensed speech-language pathologist",
+  // No reviewedBy until a named professional has actually reviewed it.
   body: [
     "Every child's language develops on their own timeline, so a slower start isn't automatically cause for alarm, but there are a few things worth actually watching for rather than waiting out.",
     "By 18 months, most children can say a handful of single words. By 2, that usually grows into short two-word phrases (\"more juice,\" \"mummy go\"). By 3, most children can be understood by people outside their immediate family most of the time. These are ranges, not deadlines: some perfectly typical kids are just a few months behind on all three.",

@@ -18,9 +18,21 @@ import { cancelBookingsForDepartedTherapist } from "@/lib/booking/departed-thera
 export type VerificationDecision = "approved" | "rejected" | "needs_more_info";
 const VERIFICATION_DECISIONS: readonly VerificationDecision[] = ["approved", "rejected", "needs_more_info"];
 
+/**
+ * What the admin confirmed by hand before deciding. Approval needs the first
+ * two; good standing is recorded when checked but isn't required, which is
+ * why the badge says "credentials" and never "in good standing".
+ */
+export type VerificationChecks = {
+  certificateMatches: boolean;
+  membershipConfirmed: boolean;
+  goodStanding: boolean;
+};
+
 export async function reviewVerificationRequestReal(
   requestId: string,
   status: VerificationDecision,
+  checks?: VerificationChecks,
   reviewerNotes?: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const session = await getSession();
@@ -34,6 +46,16 @@ export async function reviewVerificationRequestReal(
   // 2026-09-03).
   if (!VERIFICATION_DECISIONS.includes(status)) {
     return { ok: false, error: "Invalid decision." };
+  }
+  // Enforced here, not just by the disabled button, so no call can issue a
+  // badge without the admin confirming the certificate and membership.
+  const confirmed = {
+    certificateMatches: checks?.certificateMatches === true,
+    membershipConfirmed: checks?.membershipConfirmed === true,
+    goodStanding: checks?.goodStanding === true,
+  };
+  if (status === "approved" && !(confirmed.certificateMatches && confirmed.membershipConfirmed)) {
+    return { ok: false, error: "Confirm the certificate and the membership number before approving." };
   }
 
   const supabase = createAdminClient();
@@ -105,7 +127,7 @@ export async function reviewVerificationRequestReal(
     action: "verification.decide",
     entityType: "verification_request",
     entityId: requestId,
-    metadata: { status, therapistId: request.therapist_id },
+    metadata: { status, therapistId: request.therapist_id, checks: confirmed },
   });
 
   const verificationCopy: Record<VerificationDecision, { title: string; body: string }> = {
