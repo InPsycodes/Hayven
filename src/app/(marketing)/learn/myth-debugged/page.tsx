@@ -67,10 +67,12 @@ export default async function MythDebuggedPage({ searchParams }: { searchParams:
       {/* Series bar: in-page links and search (the Hayven header above stays sticky) */}
       <nav aria-label="Myth Debugged" className="border-b border-care-line">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2.5 md:px-8">
-          <Link href="/learn/myth-debugged" className="flex min-h-11 items-center text-care-ink">
+          <Link href="/learn/myth-debugged" className="order-1 flex min-h-11 items-center text-care-ink">
             <MythWordmark />
           </Link>
-          <ul className="flex flex-1 flex-wrap gap-x-5 text-[0.95rem]">
+          {/* Below lg the links get their own row, one line that scrolls
+              sideways if it must, rather than wrapping beside the wordmark. */}
+          <ul className="order-3 flex w-full gap-x-4 overflow-x-auto sm:gap-x-5 text-[0.95rem] whitespace-nowrap [scrollbar-width:none] lg:order-2 lg:w-auto lg:flex-1 lg:overflow-visible">
             {[
               ["#editions", "Editions"],
               ["#lab", "Myth Lab"],
@@ -84,7 +86,7 @@ export default async function MythDebuggedPage({ searchParams }: { searchParams:
               </li>
             ))}
           </ul>
-          <form role="search" method="get" action="/learn/myth-debugged#editions" className="w-full sm:w-64">
+          <form role="search" method="get" action="/learn/myth-debugged#editions" className="order-2 w-full sm:ml-auto sm:w-64 lg:order-3 lg:ml-0">
             <label htmlFor="myth-search" className="sr-only">
               Search the editions
             </label>
