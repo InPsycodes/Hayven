@@ -138,14 +138,14 @@ export default async function MythDebuggedPage({ searchParams }: { searchParams:
 
           <div aria-hidden className="relative">
             {MYTH_ART.hero ? (
-              <div className="relative py-8">
+              <div className="relative pt-8 pb-[4.5rem]">
                 <div className="relative aspect-[4/3.4] overflow-hidden rounded-[1.75rem] bg-care-raised">
-                  <Image src={MYTH_ART.hero.src} alt="" fill priority sizes="(min-width: 1024px) 520px, 100vw" className="object-cover" />
+                  <Image src={MYTH_ART.hero.src} alt="" fill priority sizes="(min-width: 1024px) 520px, 100vw" className="object-cover object-[88%_50%]" />
                 </div>
                 <span className="absolute top-0 right-[4%] max-w-[14rem] rotate-2 rounded-3xl rounded-bl-md bg-care-ink px-5 py-4 font-[family-name:var(--font-myth)] text-xl leading-tight font-extrabold text-care-bg">
                   &ldquo;Don&apos;t worry. Boys are always slower to talk.&rdquo;
                 </span>
-                <span className="absolute bottom-2 left-0 font-[family-name:var(--font-myth-hand)] text-4xl text-care-amber -rotate-6">
+                <span className="absolute bottom-0 left-2 font-[family-name:var(--font-myth-hand)] text-4xl text-care-amber -rotate-6">
                   Hmm… are we sure?
                 </span>
               </div>

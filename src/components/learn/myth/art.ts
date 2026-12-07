@@ -8,6 +8,12 @@ export const MYTH_ART: {
   hero: { src: string; alt: string } | null;
   closing: { src: string; alt: string } | null;
 } = {
-  hero: null,
-  closing: null,
+  hero: {
+    src: "/images/myth/hero.webp",
+    alt: "A grandmother in a gele gives advice while a young mother listens, unconvinced, with her toddler on the mat between them.",
+  },
+  closing: {
+    src: "/images/myth/closing.webp",
+    alt: "A family of five laughing together over a picture book on a big floor cushion.",
+  },
 };
