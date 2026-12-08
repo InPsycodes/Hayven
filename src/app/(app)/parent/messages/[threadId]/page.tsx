@@ -4,6 +4,7 @@ import { MessageThreadView } from "@/components/messages/message-thread-view";
 import { getSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getRealMessagesForBooking } from "@/lib/messages/queries";
+import { getBookedTherapistInfo } from "@/lib/therapist/booked-names";
 
 export default async function ParentMessageThreadPage({
   params,
@@ -25,8 +26,11 @@ export default async function ParentMessageThreadPage({
   // Booking-scoped resource: only the parent on this specific booking may view it.
   if (!booking || booking.parent_id !== session.userId) notFound();
 
-  const [{ data: therapistPublic }, messages] = await Promise.all([
-    supabase.from("therapist_public_profiles").select("display_name").eq("id", booking.therapist_id).maybeSingle(),
+  // Not the discovery view: it drops a therapist who stops being bookable,
+  // and the parent would then see "Therapist" in a thread with someone they
+  // know. The id comes from the parent's own RLS-checked booking above.
+  const [therapistInfo, messages] = await Promise.all([
+    getBookedTherapistInfo([booking.therapist_id]),
     getRealMessagesForBooking(threadId),
   ]);
 
@@ -35,7 +39,7 @@ export default async function ParentMessageThreadPage({
       bookingId={threadId}
       backHref="/parent/messages"
       currentUserId={session.userId}
-      counterpartName={therapistPublic?.display_name ?? "Therapist"}
+      counterpartName={therapistInfo.get(booking.therapist_id)?.displayName ?? "Therapist"}
       counterpartRole="Therapist"
       messages={messages}
     />

@@ -11,6 +11,7 @@ import { refundOutcome } from "@/lib/payments/flutterwave-shared";
 import { finalizeRefundByTransaction } from "@/lib/booking/webhook-refund";
 import { isValidDomainBand } from "@/lib/reports/phrase-domains";
 import { revalidateDiscoveryCache } from "@/lib/therapist/discovery";
+import { verifiedBadgeFor } from "@/lib/therapist/professional-bodies";
 import { releaseBookingEarnings } from "@/lib/payouts/earnings";
 import { purgeAccountPersonalData } from "@/lib/account/purge";
 import { cancelBookingsForDepartedTherapist } from "@/lib/booking/departed-therapist";
@@ -93,20 +94,14 @@ export async function reviewVerificationRequestReal(
       .limit(1)
       .maybeSingle();
 
-    const initials = (credential?.issuing_body ?? "")
-      .split(" ")
-      .map((w: string) => w[0])
-      .join("");
-
     await supabase
       .from("therapist_profiles")
       .update({
         verification_status: "verified",
         // Only what the review covers: the uploaded credentials. Good standing
-        // with the body isn't checked, so the badge mustn't claim it.
-        verified_badge_label: credential?.issuing_body
-          ? `Verified ${initials} credentials`
-          : "Verified",
+        // with the body isn't checked, so the badge mustn't claim it. The body's
+        // short name comes from the list, never letters guessed from its name.
+        verified_badge_label: verifiedBadgeFor(credential?.issuing_body),
         updated_at: new Date().toISOString(),
       })
       .eq("id", request.therapist_id);

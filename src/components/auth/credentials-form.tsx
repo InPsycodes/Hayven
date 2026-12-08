@@ -77,14 +77,14 @@ export function CredentialsForm({ specialties }: { specialties: Specialty[] }) {
           <SelectContent>
             {PROFESSIONAL_BODIES.map((body) => (
               <SelectItem key={body.value} value={body.value}>
-                {body.label}
+                {body.short ? `${body.short}: ${body.label}` : body.label}
+                <span className="text-muted-foreground"> ({body.hint})</span>
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          e.g. Nigerian Psychological Association, Nigerian Assoc. of Clinical Psychologists,
-          Assoc. of Nigerian Educational Psychologists, or your specialty&apos;s equivalent.
+          Speech and occupational therapists: choose MRTB and enter your MRTB licence number.
         </p>
       </div>
 

@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSession } from "@/lib/auth/session";
 import { lagosWallClockToUtcIso } from "@/data/format";
-import { professionalBodyLabel } from "./professional-bodies";
+import { isProfessionalBody, professionalBodyLabel } from "./professional-bodies";
 import { scanFileForViruses } from "@/lib/uploads/scan-file";
 import { isFlutterwaveConfigured, resolveBankAccount } from "@/lib/payments/flutterwave";
 import { getBanks } from "@/lib/payments/banks";
@@ -136,7 +136,7 @@ export async function saveCredentialsStep(
   if (typeof specialtyId !== "string" || !specialtyId) {
     return { ...echo, error: "Please select your specialty." };
   }
-  if (typeof professionalBody !== "string" || !professionalBody) {
+  if (typeof professionalBody !== "string" || !isProfessionalBody(professionalBody)) {
     return { ...echo, error: "Please select your professional body." };
   }
   if (typeof membershipNumber !== "string" || !membershipNumber.trim()) {

@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { withSerwist } from "@serwist/turbopack";
-import { withSentryConfig } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // Derived once at build time so img-src can allow the actual Supabase
 // project's storage host (therapist photos, credential previews) without
