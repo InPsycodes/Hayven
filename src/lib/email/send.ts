@@ -2,6 +2,8 @@ import "server-only";
 
 import { Resend } from "resend";
 
+import { htmlToPlainText } from "./plain-text";
+
 /**
  * No key configured -- local dev/CI without RESEND_API_KEY set should
  * degrade to a silent no-op, not a crash. This is fire-and-forget by
@@ -19,6 +21,14 @@ const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KE
  */
 const FROM_ADDRESS = process.env.EMAIL_FROM ?? "Hayven <onboarding@resend.dev>";
 
+/**
+ * Where replies go. The sending address is a no-reply notifications box, so
+ * without this a reply bounces or vanishes, and mail nobody can answer
+ * scores worse with spam filters. Defaults to the team inbox the site and
+ * emails already list.
+ */
+const REPLY_TO = process.env.EMAIL_REPLY_TO || "hayvenmind@gmail.com";
+
 export async function sendEmail(params: { to: string; subject: string; html: string }): Promise<void> {
   if (!resend) {
     console.warn("sendEmail skipped -- RESEND_API_KEY not configured:", params.subject);
@@ -28,8 +38,11 @@ export async function sendEmail(params: { to: string; subject: string; html: str
     const { error } = await resend.emails.send({
       from: FROM_ADDRESS,
       to: params.to,
+      replyTo: REPLY_TO,
       subject: params.subject,
       html: params.html,
+      // HTML-only mail scores worse with spam filters; send a text version too.
+      text: htmlToPlainText(params.html),
     });
     if (error) console.error("sendEmail failed", params.subject, error);
   } catch (err) {
