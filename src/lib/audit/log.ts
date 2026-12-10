@@ -91,6 +91,9 @@ export type AuditAction =
   | "credential.insurance_upload"
   | "therapist_agreement.accept"
   | "waitlist.notify"
+  | "therapist_waitlist.update"
+  | "therapist_waitlist.invite"
+  | "therapist_waitlist.export"
   | "auth.sign_in"
   | "auth.mfa_enrolled"
   | "auth.mfa_disabled";

@@ -14,6 +14,7 @@ import {
 } from "@/lib/admin/queries";
 import { getOpenDisputeCount } from "@/lib/disputes/queries";
 import { getOpenReferralCount } from "@/lib/referrals/queries";
+import { getNewTherapistWaitlistCount } from "@/lib/therapist-waitlist/queries";
 import { isSafeguardingLead } from "@/lib/safeguarding/leads";
 import { getOpenSafeguardingConcernCount } from "@/lib/safeguarding/queries";
 
@@ -32,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     pendingSupervisorRequestCount,
     openDisputeCount,
     openReferralCount,
+    newWaitlistCount,
     showSafeguarding,
   ] = await Promise.all([
     getPendingVerificationCount(),
@@ -41,6 +43,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     getPendingSupervisorRequestCount(),
     getOpenDisputeCount(),
     getOpenReferralCount(),
+    getNewTherapistWaitlistCount(),
     isSafeguardingLead(session),
   ]);
   const openSafeguardingCount = showSafeguarding ? await getOpenSafeguardingConcernCount() : 0;
@@ -57,6 +60,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           "/admin/support": openSupportRequestCount,
           "/admin/users": pendingSupervisorRequestCount,
           "/admin/referrals": openReferralCount,
+          "/admin/therapist-waitlist": newWaitlistCount,
           "/admin/safeguarding": openSafeguardingCount,
         }}
         showSafeguarding={showSafeguarding}

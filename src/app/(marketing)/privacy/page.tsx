@@ -70,6 +70,13 @@ export default function PrivacyPolicyPage() {
             verify a therapist before they&apos;re listed publicly.
           </p>
           <p>
+            <strong className="text-charcoal">Therapist waiting list.</strong> If you join our therapist waiting
+            list, we keep your name, email, WhatsApp number, profession, professional body, state, years in
+            practice and how you&apos;d see families, with your consent, so we can contact you about joining. Only
+            Hayven administrators can see it. You can ask to come off the list at any time using the email in
+            Section 10, and we will delete your details.
+          </p>
+          <p>
             <strong className="text-charcoal">Booking, payment, and messages.</strong> Session bookings, and
             messages exchanged between a parent and therapist about a booking. Payments are processed by
             Flutterwave. Hayven never receives or stores your full card details (see Section 5).
