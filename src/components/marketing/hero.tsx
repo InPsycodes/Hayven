@@ -63,18 +63,13 @@ export function Hero() {
               />
             </Link>
 
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-              <span className="hidden text-[15px] text-canvas-white/90 sm:inline" style={{ textShadow: TEXT_SHADOW }}>
-                Know what you need already?
-              </span>
-              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
-                <Link href="/signup?role=parent" className={OUTLINE_BUTTON}>
-                  I&apos;m a parent
-                </Link>
-                <Link href="/signup?role=therapist" className={OUTLINE_BUTTON}>
-                  I&apos;m a therapist
-                </Link>
-              </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
+              <Link href="/signup?role=parent" className={OUTLINE_BUTTON}>
+                I&apos;m a parent
+              </Link>
+              <Link href="/signup?role=therapist" className={OUTLINE_BUTTON}>
+                I&apos;m a therapist
+              </Link>
             </div>
           </div>
         </div>
