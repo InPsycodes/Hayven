@@ -10,10 +10,10 @@ const revision = crypto.randomUUID();
  * are still cached at runtime, once a page that shows them is opened (the
  * default cache rules in sw.ts). Also drops Next's unused starter SVGs.
  * Covers both public/images and photos imported in code (built into
- * static/media). Runs before Serwist's own transform, so public URLs still
+ * static/media, or static/immutable/media under Turbopack). Runs before Serwist's own transform, so public URLs still
  * start with "public/".
  */
-const SKIP_PRECACHE = /^public\/(images\/|[^/]+\.(svg|txt)$)|\/static\/media\/.+\.(jpe?g|png|webp|avif|gif)$/;
+const SKIP_PRECACHE = /^public\/(images\/|[^/]+\.(svg|txt)$)|\/static\/(immutable\/)?media\/.+\.(jpe?g|png|webp|avif|gif)$/;
 
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
   createSerwistRoute({
