@@ -9,7 +9,7 @@ import heroImage from "../../../../public/images/for-therapists-hero.jpg";
 const THERAPIST_SHARE = Math.round((1 - COMMISSION_RATE) * 100);
 
 export const metadata: Metadata = {
-  title: "Join the therapist waiting list | Hayven",
+  title: "Join the therapist waiting list",
   description:
     "Be one of the first therapists families meet on Hayven. Join the waiting list and we'll invite you when your place opens.",
   alternates: canonicalFor("/join"),

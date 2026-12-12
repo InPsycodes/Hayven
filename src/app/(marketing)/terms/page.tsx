@@ -4,7 +4,7 @@ import { LegalDocument } from "@/components/marketing/legal-document";
 import { canonicalFor } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Hayven",
+  title: "Terms of Service",
   description: "The terms that govern your use of Hayven.",
   alternates: canonicalFor("/terms"),
 };

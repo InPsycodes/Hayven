@@ -79,7 +79,7 @@ export function Pricing() {
               <span className="font-semibold text-rust-light">
                 The rate you see is the rate you pay.
               </span>{" "}
-              <span className="text-canvas-white/45">No surprise fees. No negotiation. No guessing.</span>
+              <span className="text-canvas-white/70">No surprise fees. No negotiation. No guessing.</span>
             </p>
           </div>
         </div>
@@ -100,7 +100,7 @@ export function Pricing() {
                 </svg>
                 HAYVEN
               </span>
-              <span className="flex items-center gap-1.5 text-[9.5px] font-bold tracking-[0.09em]">
+              <span className="flex items-center gap-1.5 text-[10.5px] font-bold tracking-[0.09em]">
                 <IconShieldCheck size={13} stroke={2.2} />
                 VERIFIED THERAPIST
               </span>
@@ -124,7 +124,7 @@ export function Pricing() {
                     Dr. Adaeze Okwu
                     <IconRosetteDiscountCheckFilled size={15} className="shrink-0 text-success" />
                   </p>
-                  <p className="mt-1 text-[11.5px] text-muted-foreground">
+                  <p className="mt-1 text-[11.5px] text-ink-soft">
                     Speech &amp; Language Therapist · 8 yrs
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -154,7 +154,7 @@ export function Pricing() {
 
             {/* rate */}
             <div className="mt-4 border-t border-charcoal/10 px-5 pt-4">
-              <p className="text-[9.5px] font-bold tracking-[0.13em] text-rust-dark uppercase">
+              <p className="text-[10.5px] font-bold tracking-[0.13em] text-rust-dark uppercase">
                 Session rate
               </p>
               <p className="mt-1.5 flex items-baseline gap-2">
@@ -168,7 +168,7 @@ export function Pricing() {
               </p>
 
               <div className="mt-3 rounded-xl border border-charcoal/[0.06] bg-[#dbd1ba] p-3.5">
-                <p className="text-[9px] font-bold tracking-[0.13em] text-rust-dark uppercase">
+                <p className="text-[10.5px] font-bold tracking-[0.13em] text-rust-dark uppercase">
                   Price breakdown
                 </p>
                 <div className="mt-2.5 flex flex-col gap-2 text-[12px]">
@@ -197,7 +197,7 @@ export function Pricing() {
                     />
                   </span>
                 </div>
-                <p className="mt-1.5 text-[10.5px] text-charcoal/45">What you see is what you pay.</p>
+                <p className="mt-1.5 text-[11.5px] text-ink-soft">What you see is what you pay.</p>
               </div>
             </div>
 

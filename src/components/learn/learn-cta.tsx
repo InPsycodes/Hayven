@@ -38,7 +38,7 @@ export function LearnCta({
         <h3 className={`font-serif text-lg ${accent ? "text-white" : dark ? "text-canvas-white" : "text-charcoal"}`}>
           {heading}
         </h3>
-        <p className={`mt-1.5 text-sm leading-relaxed ${accent ? "text-white/90" : dark ? "text-canvas-white/70" : "text-ink-soft"}`}>
+        <p className={`mt-1.5 text-sm leading-relaxed ${accent ? "text-white" : dark ? "text-canvas-white/70" : "text-ink-soft"}`}>
           {body}
         </p>
       </div>

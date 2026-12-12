@@ -7,7 +7,7 @@ import { canonicalFor } from "@/lib/seo/metadata";
 import { formatDate } from "@/data/format";
 
 export const metadata: Metadata = {
-  title: "Therapist Agreement | Hayven",
+  title: "Therapist Agreement",
   description: "The agreement between Hayven and the therapists who practise on it.",
   alternates: canonicalFor("/therapist-agreement"),
 };

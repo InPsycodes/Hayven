@@ -103,7 +103,7 @@ function Dashboard() {
     <div aria-hidden className="grid grid-cols-1 overflow-hidden rounded-[18px] border border-black/40 bg-[#1c1813] text-[#ede4d3] shadow-[0_2px_6px_rgba(0,0,0,0.26),0_46px_84px_-38px_rgba(30,22,15,0.5)] sm:grid-cols-[132px_1fr] lg:min-h-[620px]">
       {/* sidebar */}
       <div className="flex gap-1 overflow-x-auto border-b border-white/[0.09] p-[11px] sm:flex-col sm:gap-[3px] sm:overflow-visible sm:border-r sm:border-b-0 sm:px-[11px] sm:py-[15px]">
-        <span className="hidden items-center gap-1.5 px-[7px] pt-1 pb-[13px] text-[9.5px] font-bold tracking-[0.12em] sm:flex">
+        <span className="hidden items-center gap-1.5 px-[7px] pt-1 pb-[13px] text-[10px] font-bold tracking-[0.12em] sm:flex">
           <HayvenMark className="size-3 text-[#b0693c]" />
           HAYVEN
         </span>
@@ -132,7 +132,7 @@ function Dashboard() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-serif text-[15px] font-semibold">{p.child.name}</p>
-            <p className="text-[11px] text-[#857b69]">{p.child.meta}</p>
+            <p className="text-[11px] text-[#a39880]">{p.child.meta}</p>
           </div>
           <span className="flex items-center gap-[5px] rounded-full bg-[#6b7a5e]/25 px-[9px] py-1 text-[10px] font-semibold text-[#bcc9a6]">
             <span className="size-[5px] rounded-full bg-[#93b065]" />
@@ -144,7 +144,7 @@ function Dashboard() {
         <div className="rounded-[12px] border border-white/[0.09] bg-[#29241d] p-[15px]">
           <div className="flex items-center justify-between">
             <h4 className="font-serif text-[13px] font-medium">Progress Overview</h4>
-            <span className="text-[10px] text-[#b0693c]">View details →</span>
+            <span className="text-[10.5px] text-[#d08a5c]">View details →</span>
           </div>
           <div className="mt-[14px] grid grid-cols-1 gap-x-5 gap-y-[6px] sm:grid-cols-2">
             {(
@@ -154,13 +154,13 @@ function Dashboard() {
               ] as const
             ).map(({ label, d }) => (
               <div key={label}>
-                <p className="text-[10.5px] text-[#857b69]">{label}</p>
+                <p className="text-[10.5px] text-[#a39880]">{label}</p>
                 <p className="mt-[3px] flex items-baseline gap-1 font-serif text-[24px] font-semibold">
                   {d.value}% <span className="text-[12px] text-[#93b065]">↗</span>
                 </p>
                 <DashBar pct={d.value} />
                 <p className="mt-[9px] text-[10px] leading-[1.45] text-[#b3a893]">{d.note}</p>
-                <p className="mt-2 text-[9px] text-[#857b69]">
+                <p className="mt-2 text-[10px] text-[#a39880]">
                   Last month <b className="font-semibold text-[#b3a893]">{d.lastMonth}%</b>
                   &nbsp;&nbsp;This month <b className="font-semibold text-[#b3a893]">{d.value}%</b>
                 </p>
@@ -173,7 +173,7 @@ function Dashboard() {
         <div className="mt-[13px] rounded-[12px] border border-white/[0.09] bg-[#29241d] p-[15px]">
           <div className="flex items-center justify-between">
             <h4 className="font-serif text-[13px] font-medium">Progress Over Time</h4>
-            <span className="flex gap-3 text-[9px] text-[#b3a893]">
+            <span className="flex gap-3 text-[10px] text-[#b3a893]">
               <span className="flex items-center gap-1">
                 <span className="size-1.5 rounded-full bg-[#93b065]" />Communication
               </span>
@@ -183,9 +183,9 @@ function Dashboard() {
             </span>
           </div>
           <div className="relative mt-3 h-[120px]">
-            <span className="absolute top-0 left-0 text-[9px] text-[#857b69]">100%</span>
-            <span className="absolute top-[50px] left-0 text-[9px] text-[#857b69]">50%</span>
-            <span className="absolute top-[100px] left-0 text-[9px] text-[#857b69]">0%</span>
+            <span className="absolute top-0 left-0 text-[10px] text-[#a39880]">100%</span>
+            <span className="absolute top-[50px] left-0 text-[10px] text-[#a39880]">50%</span>
+            <span className="absolute top-[100px] left-0 text-[10px] text-[#a39880]">0%</span>
             <svg
               viewBox="0 0 200 120"
               preserveAspectRatio="none"
@@ -208,7 +208,7 @@ function Dashboard() {
                 strokeLinejoin="round"
               />
             </svg>
-            <div className="absolute right-[2px] bottom-0 left-7 flex justify-between text-[9px] text-[#857b69]">
+            <div className="absolute right-[2px] bottom-0 left-7 flex justify-between text-[10px] text-[#a39880]">
               {p.trend.months.map((m) => (
                 <span key={m}>{m}</span>
               ))}
@@ -219,14 +219,14 @@ function Dashboard() {
         {/* mini stats */}
         <div className="mt-[13px] grid grid-cols-2 gap-3">
           <div className="rounded-[10px] border border-white/[0.09] bg-[#29241d] p-[13px]">
-            <p className="text-[10px] text-[#857b69]">Goal progress</p>
+            <p className="text-[10px] text-[#a39880]">Goal progress</p>
             <p className="my-1 font-serif text-[20px] font-semibold">
               {p.goal.done} / {p.goal.total}
             </p>
             <DashBar pct={(p.goal.done / p.goal.total) * 100} />
           </div>
           <div className="rounded-[10px] border border-white/[0.09] bg-[#29241d] p-[13px]">
-            <p className="text-[10px] text-[#857b69]">Attendance</p>
+            <p className="text-[10px] text-[#a39880]">Attendance</p>
             <p className="my-1 font-serif text-[20px] font-semibold">{p.attendance}%</p>
             <DashBar pct={p.attendance} />
           </div>
@@ -255,7 +255,7 @@ function FloatHead({
         <I size={15} stroke={1.9} className={dark ? "text-[#bcc9a6]" : "text-terracotta"} />
         {label}
       </span>
-      <IconArrowRight size={13} stroke={2} className={dark ? "text-[#e8ecdb]/45" : "text-[#8a8072]"} />
+      <IconArrowRight size={13} stroke={2} className={dark ? "text-[#e8ecdb]/45" : "text-[#6b6357]"} />
     </div>
   );
 }
@@ -355,7 +355,7 @@ export function DashboardPreview() {
                 <IconBulb size={13} stroke={1.8} className="mt-px shrink-0 not-italic text-terracotta" />
                 {p.communication.highlight}
               </div>
-              <p className="mt-2.5 text-[10px] text-[#8a8072]">
+              <p className="mt-2.5 text-[10px] text-[#6b6357]">
                 Last month: <b className="font-semibold text-ink-soft">{p.communication.lastMonth}%</b> · This
                 month: <b className="font-semibold text-ink-soft">{p.communication.value}%</b>
               </p>
@@ -379,7 +379,7 @@ export function DashboardPreview() {
                     {p.nextSession.therapist}
                     <IconRosetteDiscountCheckFilled size={12} className="shrink-0 text-success" />
                   </p>
-                  <p className="mt-px text-[10.5px] text-[#8a8072]">{p.nextSession.therapistRole}</p>
+                  <p className="mt-px text-[10.5px] text-[#6b6357]">{p.nextSession.therapistRole}</p>
                 </div>
               </div>
             </Float>
@@ -388,7 +388,7 @@ export function DashboardPreview() {
             <Float dark className="lg:absolute lg:top-[178px] lg:left-[87%] lg:w-[19%] lg:origin-top-right lg:scale-[1.1]">
               <FloatHead icon={IconFileText} label="Latest therapist note" dark />
               <p className="mt-[15px] text-[12.5px] leading-[1.6]">&ldquo;{p.note.quote}&rdquo;</p>
-              <p className="mt-3.5 text-[10px] text-[#e8ecdb]/55">
+              <p className="mt-3.5 text-[10px] text-[#e8ecdb]/85">
                 {p.note.author} · {p.note.date}
               </p>
             </Float>
@@ -399,12 +399,12 @@ export function DashboardPreview() {
               <div className="mt-[15px] flex items-start justify-between gap-2.5">
                 <div>
                   <p className="text-[13px] font-semibold">{p.report.label}</p>
-                  <p className="mt-[3px] text-[10.5px] text-[#8a8072]">{p.report.meta}</p>
-                  <span className="mt-[9px] inline-block rounded-[5px] bg-terracotta/[0.13] px-[7px] py-[3px] text-[9px] font-bold tracking-[0.04em] text-rust-dark">
+                  <p className="mt-[3px] text-[10.5px] text-[#6b6357]">{p.report.meta}</p>
+                  <span className="mt-[9px] inline-block rounded-[5px] bg-terracotta/[0.13] px-[7px] py-[3px] text-[10px] font-bold tracking-[0.04em] text-rust-dark">
                     New
                   </span>
                 </div>
-                <span className="grid h-[46px] w-[38px] shrink-0 place-items-center rounded-[5px] border border-[#201c16]/[0.07] bg-[#ede3d1] text-[#8a8072]">
+                <span className="grid h-[46px] w-[38px] shrink-0 place-items-center rounded-[5px] border border-[#201c16]/[0.07] bg-[#ede3d1] text-[#6b6357]">
                   <IconFileText size={17} stroke={1.7} />
                 </span>
               </div>

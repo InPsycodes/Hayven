@@ -4,7 +4,7 @@ import { canonicalFor } from "@/lib/seo/metadata";
 import { ReferralStatusLookup } from "@/components/marketing/referral-status-lookup";
 
 export const metadata: Metadata = {
-  title: "Track a Referral | Hayven",
+  title: "Track a Referral",
   description: "Check the status of a referral you submitted to Hayven.",
   alternates: canonicalFor("/pediatricians/status"),
 };

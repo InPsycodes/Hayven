@@ -15,7 +15,7 @@ const THERAPIST_SHARE = Math.round((1 - COMMISSION_RATE) * 100);
 const EARNING_HOLD_DAYS = Math.round(EARNING_HOLD_MS / (24 * 60 * 60 * 1000));
 
 export const metadata: Metadata = {
-  title: "For Therapists | Hayven",
+  title: "For Therapists",
   description: "Set your own price, get matched with families already looking for you, and get paid weekly on Hayven.",
   alternates: canonicalFor("/for-therapists"),
 };
@@ -172,7 +172,7 @@ export default function ForTherapistsPage() {
       {/* ================= WHAT YOU GET ================= */}
       <section id="what-you-get" className="bg-canvas-white px-6 py-20 md:px-10 md:py-24">
         <div className="mx-auto max-w-[1320px]">
-          <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-terracotta uppercase">
+          <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-rust-dark uppercase">
             <span className="h-px w-6 bg-terracotta" />
             What you get
           </span>
@@ -222,7 +222,7 @@ export default function ForTherapistsPage() {
               <div className="flex min-h-[300px] items-start overflow-hidden rounded-2xl bg-offwhite p-9 pb-11">
                 <div className="w-full max-w-[400px] overflow-hidden rounded-xl bg-canvas-white shadow-[0_20px_48px_-24px_rgba(40,28,12,0.28)]">
                   <div className="flex items-center gap-2.5 border-b border-offwhite px-4.5 py-4">
-                    <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-[#f1e4d6] font-heading text-[0.74rem] font-bold text-terracotta">
+                    <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-[#f1e4d6] font-heading text-[0.74rem] font-bold text-rust-dark">
                       JT
                     </span>
                     <div>
@@ -258,15 +258,15 @@ export default function ForTherapistsPage() {
                 <div className="w-full max-w-[400px] rounded-xl bg-canvas-white p-4.5 shadow-[0_20px_48px_-24px_rgba(40,28,12,0.28)]">
                   <div className="grid grid-cols-3 gap-2">
                     <div className="rounded-lg bg-ivory px-2 py-2.5 text-center">
-                      <b className="block font-heading text-lg text-terracotta">3</b>
+                      <b className="block font-heading text-lg text-rust-dark">3</b>
                       <span className="text-[0.62rem] text-ink-soft">Today</span>
                     </div>
                     <div className="rounded-lg bg-ivory px-2 py-2.5 text-center">
-                      <b className="block font-heading text-lg text-terracotta">12</b>
+                      <b className="block font-heading text-lg text-rust-dark">12</b>
                       <span className="text-[0.62rem] text-ink-soft">Active clients</span>
                     </div>
                     <div className="rounded-lg bg-ivory px-2 py-2.5 text-center">
-                      <b className="block font-heading text-lg text-terracotta">2</b>
+                      <b className="block font-heading text-lg text-rust-dark">2</b>
                       <span className="text-[0.62rem] text-ink-soft">Reports due</span>
                     </div>
                   </div>
@@ -314,7 +314,7 @@ export default function ForTherapistsPage() {
       {/* ================= HOW IT WORKS ================= */}
       <section className="bg-ivory px-6 py-24 md:px-10 md:py-[120px]">
         <div className="mx-auto max-w-[1320px]">
-          <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-terracotta uppercase">
+          <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-rust-dark uppercase">
             <span className="h-px w-6 bg-terracotta" />
             How it works
           </span>
@@ -333,7 +333,7 @@ export default function ForTherapistsPage() {
                 className="reveal relative h-full rounded-md border border-offwhite bg-canvas-white p-7 pt-8 shadow-[0_10px_26px_-14px_rgba(33,27,24,0.22)]"
                 style={{ animationDelay: `${60 + i * 110}ms` }}
               >
-                <span className="pointer-events-none absolute top-3.5 right-4.5 font-heading text-[2.6rem] leading-none font-medium text-terracotta/28 select-none">
+                <span aria-hidden className="pointer-events-none absolute top-3.5 right-4.5 font-heading text-[2.6rem] leading-none font-medium text-terracotta/28 select-none">
                   0{i + 1}
                 </span>
                 <h4 className="mt-7 font-heading text-lg font-medium text-charcoal">{step.title}</h4>
@@ -347,7 +347,7 @@ export default function ForTherapistsPage() {
       {/* ================= FAQ ================= */}
       <section className="bg-canvas-white px-6 py-20 md:px-10 md:py-24">
         <div className="mx-auto max-w-[800px]">
-          <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-terracotta uppercase">
+          <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-rust-dark uppercase">
             <span className="h-px w-6 bg-terracotta" />
             Questions therapists actually ask
           </span>

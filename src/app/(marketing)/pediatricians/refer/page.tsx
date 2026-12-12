@@ -6,7 +6,7 @@ import { BrandMark } from "@/components/shared/brand-mark";
 import { PediatricianReferralForm } from "@/components/marketing/pediatrician-referral-form";
 
 export const metadata: Metadata = {
-  title: "Refer a Child | Hayven",
+  title: "Refer a Child",
   description: "Refer a child to Hayven's verified paediatric therapists -- no account required.",
   alternates: canonicalFor("/pediatricians/refer"),
 };

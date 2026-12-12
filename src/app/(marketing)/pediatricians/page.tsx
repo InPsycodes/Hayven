@@ -17,7 +17,7 @@ import parentChildImage from "../../../../public/images/pediatricians-parent-chi
 import therapistImage from "../../../../public/images/pediatricians-therapist.jpg";
 
 export const metadata: Metadata = {
-  title: "For Pediatricians | Hayven",
+  title: "For Pediatricians",
   description: "Refer a child to Hayven's verified paediatric therapists in under a minute -- no account required.",
   alternates: canonicalFor("/pediatricians"),
 };
@@ -235,7 +235,7 @@ export default function PediatriciansPage() {
       {/* ================= HOW IT WORKS ================= */}
       <section className="bg-ivory px-6 py-24 md:px-10 md:py-[120px]">
         <div className="mx-auto max-w-[1320px]">
-          <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-terracotta uppercase">
+          <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-rust-dark uppercase">
             <span className="h-px w-6 bg-terracotta" />
             How it works
           </span>
@@ -250,7 +250,7 @@ export default function PediatriciansPage() {
                 className="reveal relative rounded-md border border-offwhite bg-canvas-white p-8 pt-9 shadow-[0_10px_26px_-14px_rgba(33,27,24,0.28)] transition-transform duration-200 ease-out hover:-translate-y-1"
                 style={{ animationDelay: `${60 + i * 130}ms` }}
               >
-                <span className="pointer-events-none absolute top-5 right-6 font-heading text-5xl leading-none font-medium text-terracotta/30 select-none">
+                <span aria-hidden className="pointer-events-none absolute top-5 right-6 font-heading text-5xl leading-none font-medium text-terracotta/30 select-none">
                   0{i + 1}
                 </span>
                 <span className="flex size-11 items-center justify-center rounded-full bg-[#f1e4d6]">
@@ -273,7 +273,7 @@ export default function PediatriciansPage() {
       <section className="bg-canvas-white px-6 py-20 md:px-10 md:py-24">
         <div className="mx-auto max-w-[1320px]">
           <div className="max-w-[60ch]">
-            <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-terracotta uppercase">
+            <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-rust-dark uppercase">
               <span className="h-px w-6 bg-terracotta" />
               The Hayven way
             </span>
@@ -288,7 +288,7 @@ export default function PediatriciansPage() {
               <div className="flex min-h-[300px] items-start overflow-hidden rounded-2xl bg-offwhite p-9 pb-11">
                 <div className="w-full max-w-[400px] overflow-hidden rounded-xl bg-canvas-white shadow-[0_20px_48px_-24px_rgba(40,28,12,0.28)]">
                   <div className="flex items-center gap-2.5 border-b border-offwhite px-4.5 py-4">
-                    <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-[#f1e4d6] font-heading text-[0.74rem] font-bold text-terracotta">
+                    <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-[#f1e4d6] font-heading text-[0.74rem] font-bold text-rust-dark">
                       AO
                     </span>
                     <div>
@@ -297,13 +297,13 @@ export default function PediatriciansPage() {
                     </div>
                   </div>
                   <div className="px-4.5 py-4 pb-5">
-                    <p className="mb-1.5 text-[0.66rem] font-bold tracking-[0.06em] text-terracotta uppercase">
+                    <p className="mb-1.5 text-[0.66rem] font-bold tracking-[0.06em] text-rust-dark uppercase">
                       What went well
                     </p>
                     <p className="mb-2.5 rounded-lg bg-ivory/70 px-3.5 py-2.5 text-[0.84rem] leading-relaxed text-charcoal">
                       Zainab followed about two-thirds of instructions independently today, up from last session.
                     </p>
-                    <p className="mb-1.5 text-[0.66rem] font-bold tracking-[0.06em] text-terracotta uppercase">
+                    <p className="mb-1.5 text-[0.66rem] font-bold tracking-[0.06em] text-rust-dark uppercase">
                       Practice at home
                     </p>
                     <p className="rounded-lg bg-ivory/70 px-3.5 py-2.5 text-[0.84rem] leading-relaxed text-charcoal">
@@ -363,7 +363,7 @@ export default function PediatriciansPage() {
                   </span>
                   <div>
                     <b className="block text-[0.88rem] text-charcoal">Amara O.</b>
-                    <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#f1e4d6] px-2.5 py-0.5 text-[0.68rem] font-bold text-terracotta">
+                    <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#f1e4d6] px-2.5 py-0.5 text-[0.68rem] font-bold text-rust-dark">
                       Virtual session
                     </span>
                     <div className="mt-1 text-[0.78rem] text-ink-soft">Tuesday, 3:00 PM</div>
@@ -415,7 +415,7 @@ export default function PediatriciansPage() {
       <section className="bg-canvas-white px-6 py-20 md:px-10 md:py-24">
         <div className="mx-auto grid max-w-[1320px] gap-14 md:grid-cols-[0.95fr_1.05fr] md:items-start">
           <div>
-            <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-terracotta uppercase">
+            <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-rust-dark uppercase">
               <span className="h-px w-6 bg-terracotta" />
               Clinical oversight
             </span>
@@ -450,7 +450,7 @@ export default function PediatriciansPage() {
                 key={detail.title}
                 className={`flex gap-4 py-5 ${i === 0 ? "border-t" : ""} border-b border-offwhite`}
               >
-                <span className="w-6 shrink-0 font-heading text-lg text-rust-light">0{i + 1}</span>
+                <span className="w-6 shrink-0 font-heading text-lg text-rust-dark">0{i + 1}</span>
                 <div>
                   <h4 className="text-[0.92rem] font-semibold text-charcoal">{detail.title}</h4>
                   <p className="mt-1 text-[0.88rem] leading-relaxed text-ink-soft">{detail.body}</p>
@@ -465,7 +465,7 @@ export default function PediatriciansPage() {
       <section className="bg-ivory px-6 py-20 md:px-10 md:py-24">
         <div className="mx-auto max-w-[1320px]">
           <div className="max-w-[46ch]">
-            <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-terracotta uppercase">
+            <span className="flex items-center gap-2.5 text-[0.72rem] font-bold tracking-[0.12em] text-rust-dark uppercase">
               <span className="h-px w-6 bg-terracotta" />
               Referral guide
             </span>
@@ -482,10 +482,10 @@ export default function PediatriciansPage() {
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th className="border-b border-offwhite px-5 py-4 text-left text-[0.68rem] font-bold tracking-[0.08em] text-terracotta uppercase sm:px-7">
+                  <th className="border-b border-offwhite px-5 py-4 text-left text-[0.68rem] font-bold tracking-[0.08em] text-rust-dark uppercase sm:px-7">
                     Presenting concern
                   </th>
-                  <th className="border-b border-offwhite px-5 py-4 text-left text-[0.68rem] font-bold tracking-[0.08em] text-terracotta uppercase sm:px-7">
+                  <th className="border-b border-offwhite px-5 py-4 text-left text-[0.68rem] font-bold tracking-[0.08em] text-rust-dark uppercase sm:px-7">
                     Consider
                   </th>
                 </tr>
@@ -494,7 +494,7 @@ export default function PediatriciansPage() {
                 {REFERRAL_GUIDE.map((row, i) => (
                   <tr key={row.concern} className={i < REFERRAL_GUIDE.length - 1 ? "border-b border-offwhite" : ""}>
                     <td className="px-5 py-5 text-[0.94rem] font-medium text-charcoal sm:px-7">{row.concern}</td>
-                    <td className="px-5 py-5 font-heading text-base font-semibold text-terracotta sm:px-7">
+                    <td className="px-5 py-5 font-heading text-base font-semibold text-rust-dark sm:px-7">
                       {row.consider}
                     </td>
                   </tr>

@@ -34,18 +34,18 @@ export const LEARN_TOPIC_META: Record<string, LearnTopicMeta> = {
   },
   ADHD: {
     icon: IconBolt,
-    tileClass: "bg-amber/15 text-amber-text",
-    chipClass: "bg-amber/15 text-amber-text",
+    tileClass: "bg-amber/15 text-amber-text [.care-theme_&]:bg-care-raised",
+    chipClass: "bg-amber/15 text-amber-text [.care-theme_&]:bg-care-raised",
   },
   Dyslexia: {
     icon: IconBook2,
-    tileClass: "bg-success/15 text-success-text",
-    chipClass: "bg-success/15 text-success-text",
+    tileClass: "bg-success/15 text-success-text [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-sage-bright",
+    chipClass: "bg-success/15 text-success-text [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-sage-bright",
   },
   "Sensory processing": {
     icon: IconWaveSine,
-    tileClass: "bg-rust-light/20 text-rust-dark",
-    chipClass: "bg-rust-light/20 text-rust-dark",
+    tileClass: "bg-rust-light/20 text-rust-dark [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-accent-bright",
+    chipClass: "bg-rust-light/20 text-rust-dark [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-accent-bright",
   },
   "Getting started": {
     icon: IconFlag,
@@ -54,8 +54,8 @@ export const LEARN_TOPIC_META: Record<string, LearnTopicMeta> = {
   },
   "Lagos resources": {
     icon: IconMapPin,
-    tileClass: "bg-terracotta/10 text-rust-dark",
-    chipClass: "bg-terracotta/10 text-rust-dark",
+    tileClass: "bg-terracotta/10 text-rust-dark [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-accent-bright",
+    chipClass: "bg-terracotta/10 text-rust-dark [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-accent-bright",
   },
   "For therapists": {
     icon: IconStethoscope,
@@ -66,23 +66,23 @@ export const LEARN_TOPIC_META: Record<string, LearnTopicMeta> = {
   // prefixed "module1".."module5" in src/data/articles.ts).
   "Child Development": {
     icon: IconTimeline,
-    tileClass: "bg-success/15 text-success-text",
-    chipClass: "bg-success/15 text-success-text",
+    tileClass: "bg-success/15 text-success-text [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-sage-bright",
+    chipClass: "bg-success/15 text-success-text [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-sage-bright",
   },
   "Behavioral Assessment": {
     icon: IconActivity,
-    tileClass: "bg-amber/15 text-amber-text",
-    chipClass: "bg-amber/15 text-amber-text",
+    tileClass: "bg-amber/15 text-amber-text [.care-theme_&]:bg-care-raised",
+    chipClass: "bg-amber/15 text-amber-text [.care-theme_&]:bg-care-raised",
   },
   "Child Assessments": {
     icon: IconClipboardList,
-    tileClass: "bg-rust-light/20 text-rust-dark",
-    chipClass: "bg-rust-light/20 text-rust-dark",
+    tileClass: "bg-rust-light/20 text-rust-dark [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-accent-bright",
+    chipClass: "bg-rust-light/20 text-rust-dark [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-accent-bright",
   },
   "Parents & Caregivers": {
     icon: IconHeartHandshake,
-    tileClass: "bg-terracotta/10 text-rust-dark",
-    chipClass: "bg-terracotta/10 text-rust-dark",
+    tileClass: "bg-terracotta/10 text-rust-dark [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-accent-bright",
+    chipClass: "bg-terracotta/10 text-rust-dark [.care-theme_&]:bg-care-raised [.care-theme_&]:text-care-accent-bright",
   },
   "Clinical Documentation": {
     icon: IconFileText,
