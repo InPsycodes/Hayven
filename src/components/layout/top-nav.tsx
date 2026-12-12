@@ -186,8 +186,13 @@ function HeroNav({ session }: { session?: NavSession | null }) {
             <Link
               href="/signup"
               className={cn(
-                // Same label and colour as the inner-page nav's Sign up button.
-                "hidden rounded-full bg-terracotta-fill px-5 py-2.5 text-sm font-medium text-white transition-colors duration-[350ms] ease-in-out hover:bg-rust-dark sm:inline-block"
+                // Outlined over the hero, so the quiz stays the one terracotta
+                // button on the first screen; the inner-page nav's terracotta
+                // once scrolled past it.
+                "hidden rounded-full border px-5 py-2.5 text-sm font-medium transition-colors duration-[350ms] ease-in-out sm:inline-block",
+                scrolled
+                  ? "border-transparent bg-terracotta-fill text-white hover:bg-rust-dark"
+                  : "border-canvas-white/60 bg-transparent text-canvas-white hover:bg-canvas-white/10"
               )}
             >
               Sign up
