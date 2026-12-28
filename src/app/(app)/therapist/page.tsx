@@ -24,6 +24,7 @@ import { IncompleteProfileNotice } from "@/components/shared/incomplete-profile-
 import { OnboardingChecklist } from "@/components/therapist/onboarding-checklist";
 import { ComplianceNotices } from "@/components/therapist/compliance-notices";
 import { getSession } from "@/lib/auth/session";
+import { getOwnedClinics } from "@/lib/clinic-workspace/access";
 import { getRealTherapistProfileByUserId } from "@/lib/therapist/queries";
 import { getOnboardingStatus } from "@/lib/therapist/onboarding";
 import { formatNaira, formatDate, formatTime, formatRelativeToNow, greetingForNow, initialsFromName, shortName, LAGOS_TZ } from "@/data/format";
@@ -44,6 +45,7 @@ export default async function TherapistDashboardPage() {
   if (!therapist) return <IncompleteProfileNotice />;
 
   const today = new Date();
+  const ownedClinics = await getOwnedClinics(session.userId);
 
   const [todaysBookings, activeClients, reportSummary, earnings, threads, series, onboarding] = await Promise.all([
     getRealTodaysBookingsForTherapist(therapist.id),
@@ -221,6 +223,24 @@ export default async function TherapistDashboardPage() {
             <p className="text-xs text-care-sage/80">Oversee your assigned therapists from the Supervisor portal.</p>
           </div>
           <span className="hidden shrink-0 items-center gap-1 text-xs font-semibold text-care-sage sm:inline-flex">
+            Open <IconArrowRight size={12} stroke={2.5} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+      )}
+
+      {ownedClinics.length > 0 && (
+        <Link
+          href="/clinic"
+          className="group mt-4 flex items-center gap-3 rounded-xl border border-care-line bg-care-surface p-3.5 transition-colors hover:border-care-accent/40"
+        >
+          <IconUsers size={18} stroke={1.75} className="shrink-0 text-care-accent-bright" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-care-ink">
+              {ownedClinics.length === 1 ? `You manage ${ownedClinics[0].name}` : `You manage ${ownedClinics.length} clinics`}
+            </p>
+            <p className="text-xs text-care-ink-soft">Invite staff and choose supervisors from the clinic workspace.</p>
+          </div>
+          <span className="hidden shrink-0 items-center gap-1 text-xs font-semibold text-care-accent-bright sm:inline-flex">
             Open <IconArrowRight size={12} stroke={2.5} className="transition-transform group-hover:translate-x-0.5" />
           </span>
         </Link>

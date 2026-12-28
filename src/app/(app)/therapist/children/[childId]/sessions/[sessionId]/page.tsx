@@ -7,7 +7,7 @@ import { ParentPreviewPanel } from "@/components/therapy-session/parent-preview-
 import { ReportPanel } from "@/components/therapy-session/report-panel";
 import { getSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { supervisorsForChildCare } from "@/lib/clinic-workspace/scope";
 import { getRealTherapistProfileByUserId } from "@/lib/therapist/queries";
 import { getReportForSession } from "@/lib/reports/queries";
 import { renderReportBody } from "@/lib/reports/generate";
@@ -31,7 +31,7 @@ export default async function TherapySessionPage({
   const { data: therapySession } = await supabase
     .from("therapy_sessions")
     .select(
-      "id, session_date, duration_minutes, setting, therapist_notes, attendance, general_presentation, children(first_name)"
+      "id, child_id, session_date, duration_minutes, setting, therapist_notes, attendance, general_presentation, children(first_name)"
     )
     .eq("id", sessionId)
     .eq("therapist_id", therapist.id)
@@ -45,15 +45,9 @@ export default async function TherapySessionPage({
   const confidentialNote = await getConfidentialNote(sessionId, therapist.id);
 
   // E10/D5: an active supervisor changes what publishing this report
-  // actually does -- see ParentPreviewPanel/publishReport. Admin client:
-  // supervisor_assignments' RLS only lets a supervisor read rows where
-  // they're supervisor_id, not a therapist checking their own rows.
-  const { count: activeSupervisorCount } = await createAdminClient()
-    .from("supervisor_assignments")
-    .select("id", { count: "exact", head: true })
-    .eq("therapist_id", therapist.id)
-    .eq("status", "active");
-  const hasActiveSupervisor = (activeSupervisorCount ?? 0) > 0;
+  // actually does -- see ParentPreviewPanel/publishReport. Scoped to this
+  // child's care since migration 0121, the same rule publishReport uses.
+  const hasActiveSupervisor = (await supervisorsForChildCare(therapist.id, therapySession.child_id)).length > 0;
 
   // The same free-text sub-fields the parent-friendly filter covers in
   // domainSkillParentSentence (generate.ts) also need a flagged-phrase

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { supervisorsForChildCare } from "@/lib/clinic-workspace/scope";
 import type { GenerationHistoryInput, GenerationInput, GenerationSkillInput, ReportBody } from "./types";
 import type { ToneContext } from "./generate";
 
@@ -49,19 +50,16 @@ export async function getReportForSessionAsSupervisor(sessionId: string, supervi
   const admin = createAdminClient();
   const { data: therapySession } = await admin
     .from("therapy_sessions")
-    .select("id, therapist_id")
+    .select("id, therapist_id, child_id")
     .eq("id", sessionId)
     .maybeSingle();
   if (!therapySession) return null;
 
-  const { data: supervision } = await admin
-    .from("supervisor_assignments")
-    .select("id")
-    .eq("supervisor_id", supervisorId)
-    .eq("therapist_id", therapySession.therapist_id)
-    .eq("status", "active")
-    .maybeSingle();
-  if (!supervision) return null;
+  // Scoped to the child's care (migration 0121): a clinic supervisor only
+  // reads reports for the clinic's children, never the therapist's private
+  // clients. A platform-wide supervision still covers everything.
+  const supervisors = await supervisorsForChildCare(therapySession.therapist_id, therapySession.child_id);
+  if (!supervisors.includes(supervisorId)) return null;
 
   const { data } = await admin
     .from("reports")

@@ -12,6 +12,9 @@ import {
   updateClinicBank,
   updateClinicTerms,
 } from "@/lib/clinics/actions";
+import { getClinicWorkspace } from "@/lib/clinic-workspace/queries";
+import { inviteClinicOwnerAsAdmin } from "@/lib/clinic-workspace/actions";
+import { INVITE_KIND_LABEL } from "@/lib/clinic-workspace/invite-rules";
 import { bankNameIn } from "@/lib/payments/nigerian-banks";
 import { getBanks } from "@/lib/payments/banks";
 import { formatRate } from "@/lib/payouts/commission";
@@ -31,7 +34,7 @@ export default async function AdminClinicPage({
   searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
   const [{ clinicId }, { error, saved }] = await Promise.all([params, searchParams]);
-  const [clinic, banks] = await Promise.all([getClinicDetail(clinicId), getBanks()]);
+  const [clinic, banks, workspace] = await Promise.all([getClinicDetail(clinicId), getBanks(), getClinicWorkspace(clinicId)]);
   if (!clinic) notFound();
 
   const today = new Date().toISOString().slice(0, 10);
@@ -163,6 +166,50 @@ export default async function AdminClinicPage({
           <p className="mt-2 text-xs text-muted-foreground">
             A therapist in a clinic follows its terms and is paid into its account from their next completed session.
           </p>
+        </Card>
+
+        <Card className="p-5 lg:col-span-2">
+          <h2 className="font-heading text-base text-charcoal">Clinic workspace</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            The clinic&apos;s owner or manager signs in to invite staff and choose supervisors. They see staff and
+            caseload counts, never children&apos;s records. Inviting someone here doesn&apos;t change payouts above.
+          </p>
+          {workspace === null ? (
+            <p className="mt-3 text-sm text-muted-foreground">Run migration 0121 to turn on clinic workspaces.</p>
+          ) : (
+            <>
+              <div className="mt-3 flex flex-col divide-y divide-border">
+                {workspace.members.length === 0 && workspace.invites.length === 0 && (
+                  <p className="py-2 text-sm text-muted-foreground">Nobody has joined the workspace yet.</p>
+                )}
+                {workspace.members.map((m) => (
+                  <div key={m.memberId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <span className="text-charcoal">{m.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {[m.isOwner && "Owner", m.isSupervisor && "Supervisor", m.isTherapist ? "Therapist" : "Manager account"]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </div>
+                ))}
+                {workspace.invites.map((i) => (
+                  <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <span className="text-charcoal">{i.email}</span>
+                    <span className="text-xs text-muted-foreground">
+                      Invited as {INVITE_KIND_LABEL[i.kind].toLowerCase()}{i.expired ? ", link expired" : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <form action={inviteClinicOwnerAsAdmin.bind(null, clinic.id)} className="mt-4 flex flex-wrap items-end gap-3 border-t border-border pt-4">
+                <div className="flex min-w-60 flex-1 flex-col gap-1.5">
+                  <label htmlFor="ownerEmail" className="text-xs text-muted-foreground">Invite the owner or manager</label>
+                  <Input id="ownerEmail" name="email" type="email" required maxLength={254} placeholder="owner@clinic.com" />
+                </div>
+                <Button type="submit" variant="outline">Send owner invite</Button>
+              </form>
+            </>
+          )}
         </Card>
       </div>
     </div>

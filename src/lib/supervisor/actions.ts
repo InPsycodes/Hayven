@@ -10,6 +10,7 @@ import { notifyParentReportPublished } from "@/lib/reports/notify";
 import { captureServer } from "@/lib/analytics/server";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { flagPublishedReportForSafeguarding } from "@/lib/safeguarding/alerts";
+import { supervisorsForChildCare } from "@/lib/clinic-workspace/scope";
 
 /** Defense in depth -- real enforcement is the RLS policy from 0024 (is_supervisor_of_therapist), this just gives a friendly error instead of a silent no-op. */
 async function isOwnTeamTherapist(
@@ -194,7 +195,13 @@ export async function approveAndPublishReport(reportId: string): Promise<{ ok: t
     .select("child_id, therapist_id")
     .eq("id", report.session_id)
     .maybeSingle();
-  if (!therapySession || !(await isOwnTeamTherapist(supabase, session.userId, therapySession.therapist_id))) {
+  // Same scope as is_supervised_report (RLS, the real gate): a clinic
+  // supervisor only approves reports for the clinic's children (0121).
+  if (
+    !therapySession ||
+    !(await isOwnTeamTherapist(supabase, session.userId, therapySession.therapist_id)) ||
+    !(await supervisorsForChildCare(therapySession.therapist_id, therapySession.child_id)).includes(session.userId)
+  ) {
     return { ok: false, error: "Report not found." };
   }
 

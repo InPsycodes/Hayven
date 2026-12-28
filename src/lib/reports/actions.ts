@@ -15,6 +15,7 @@ import { generateParentReport, generateTherapistReport } from "./generate";
 import type { ReportBody } from "./types";
 import { flagPublishedReportForSafeguarding } from "@/lib/safeguarding/alerts";
 import { notifyParentReportPublished } from "./notify";
+import { supervisorsForChildCare } from "@/lib/clinic-workspace/scope";
 
 /** Defense in depth -- RLS already blocks a cross-tenant write, but every other action in this file re-checks ownership explicitly, and these two should too. Returns the report's child_id when owned (also handy for audit logging), or null. */
 async function reportBelongsToTherapist(
@@ -241,13 +242,11 @@ export async function publishReport(
   // empty here and this whole gate would never fire. Admin client, same
   // "defense in depth, ownership already established by session" pattern
   // this file already uses throughout (reportBelongsToTherapist etc.).
-  const { data: activeSupervisors } = await createAdminClient()
-    .from("supervisor_assignments")
-    .select("supervisor_id")
-    .eq("therapist_id", therapist.id)
-    .eq("status", "active");
+  // Scoped to this child's care since migration 0121: a clinic supervisor
+  // only signs off reports for the clinic's children.
+  const activeSupervisors = (await supervisorsForChildCare(therapist.id, childId)).map((supervisor_id) => ({ supervisor_id }));
 
-  if (activeSupervisors && activeSupervisors.length > 0) {
+  if (activeSupervisors.length > 0) {
     const { data, error } = await supabase
       .from("reports")
       .update({ status: "in_review" })

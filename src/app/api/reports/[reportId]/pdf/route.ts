@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { supervisorsForChildCare } from "@/lib/clinic-workspace/scope";
 import { checkRateLimit } from "@/lib/rate-limit/check";
 import { logAuditEvent } from "@/lib/audit/log";
 import { getRealTherapistProfileByUserId } from "@/lib/therapist/queries";
@@ -71,7 +72,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!report) return notFound();
     const { data: reportSession } = await admin
       .from("therapy_sessions")
-      .select("therapist_id")
+      .select("therapist_id, child_id")
       .eq("id", report.session_id)
       .maybeSingle();
     if (!reportSession) return notFound();
@@ -83,14 +84,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       // actively supervise -- the same, read-only view their oversight page
       // shows -- and nothing else.
       if (!session.isSupervisor) return notFound();
-      const { data: supervision } = await admin
-        .from("supervisor_assignments")
-        .select("id")
-        .eq("supervisor_id", session.userId)
-        .eq("therapist_id", reportSession.therapist_id)
-        .eq("status", "active")
-        .maybeSingle();
-      if (!supervision) return notFound();
+      // Scoped to the child's care (migration 0121): a clinic supervisor
+      // only gets reports for the clinic's children.
+      const supervisors = await supervisorsForChildCare(reportSession.therapist_id, reportSession.child_id);
+      if (!supervisors.includes(session.userId)) return notFound();
       if (version !== "clinical") return NextResponse.json({ error: "Not allowed." }, { status: 403 });
       viaSupervision = true;
     }

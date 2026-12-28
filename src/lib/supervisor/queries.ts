@@ -22,6 +22,37 @@ export async function getMySupervisedTherapistCount(supervisorId: string): Promi
   return count ?? 0;
 }
 
+/**
+ * The supervisor's team, with the scope of each supervision (migration
+ * 0121): null = granted platform-wide by a Hayven admin, covering all of
+ * the therapist's children; a clinic id = only care belonging to that
+ * clinic. The admin-client queries below must filter by this themselves,
+ * since they bypass RLS (is_supervised_child applies the same rule there).
+ */
+async function getTeamScope(
+  supabase: ReturnType<typeof createAdminClient>,
+  supervisorId: string
+): Promise<Map<string, Set<string | null>>> {
+  const { data } = await supabase
+    .from("supervisor_assignments")
+    .select("therapist_id, clinic_id")
+    .eq("supervisor_id", supervisorId)
+    .eq("status", "active");
+  const scope = new Map<string, Set<string | null>>();
+  for (const row of data ?? []) {
+    const set = scope.get(row.therapist_id as string) ?? new Set<string | null>();
+    set.add((row.clinic_id as string | null) ?? null);
+    scope.set(row.therapist_id as string, set);
+  }
+  return scope;
+}
+
+function inTeamScope(scope: Map<string, Set<string | null>>, therapistId: string, careClinicId: string | null): boolean {
+  const set = scope.get(therapistId);
+  if (!set) return false;
+  return set.has(null) || (careClinicId !== null && set.has(careClinicId));
+}
+
 export async function getMySupervisedTherapists(supervisorId: string): Promise<SupervisedTherapist[]> {
   // RLS-01, pre-launch audit: a supervisor's own RLS grant on `users` only
   // ever needed to expose a supervised therapist's name (0027's own
@@ -40,20 +71,26 @@ export async function getMySupervisedTherapists(supervisorId: string): Promise<S
     .eq("supervisor_id", supervisorId)
     .eq("status", "active");
 
+  const seen = new Set<string>();
   const therapists = (data ?? [])
     .map((row) => row.therapist_profiles as unknown as { id: string; users: { full_name: string } | null } | null)
-    .filter((t): t is { id: string; users: { full_name: string } | null } => Boolean(t));
+    .filter((t): t is { id: string; users: { full_name: string } | null } => Boolean(t))
+    .filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
+  if (therapists.length === 0) return [];
 
-  return Promise.all(
-    therapists.map(async (t) => {
-      const { count } = await supabase
-        .from("therapist_child_assignments")
-        .select("id", { count: "exact", head: true })
-        .eq("therapist_id", t.id)
-        .eq("status", "active");
-      return { id: t.id, name: t.users?.full_name ?? "Unknown", childCount: count ?? 0 };
-    })
-  );
+  // Only children within each supervision's scope count.
+  const scope = await getTeamScope(supabase, supervisorId);
+  const { data: care } = await supabase
+    .from("therapist_child_assignments")
+    .select("therapist_id, clinic_id")
+    .in("therapist_id", therapists.map((t) => t.id))
+    .eq("status", "active");
+  const counts = new Map<string, number>();
+  for (const c of care ?? []) {
+    if (!inTeamScope(scope, c.therapist_id as string, (c.clinic_id as string | null) ?? null)) continue;
+    counts.set(c.therapist_id as string, (counts.get(c.therapist_id as string) ?? 0) + 1);
+  }
+  return therapists.map((t) => ({ id: t.id, name: t.users?.full_name ?? "Unknown", childCount: counts.get(t.id) ?? 0 }));
 }
 
 export interface TeamAssignment {
@@ -70,22 +107,18 @@ export async function getMyTeamAssignments(supervisorId: string): Promise<TeamAs
   // reasoning, needs the therapist's name via the users() embed.
   const supabase = createAdminClient();
 
-  const { data: teamRows } = await supabase
-    .from("supervisor_assignments")
-    .select("therapist_id")
-    .eq("supervisor_id", supervisorId)
-    .eq("status", "active");
-  const therapistIds = (teamRows ?? []).map((r) => r.therapist_id);
+  const scope = await getTeamScope(supabase, supervisorId);
+  const therapistIds = [...scope.keys()];
   if (therapistIds.length === 0) return [];
 
   const { data } = await supabase
     .from("therapist_child_assignments")
-    .select("id, therapy_type, started_on, therapist_profiles(users(full_name)), children(first_name)")
+    .select("id, therapist_id, clinic_id, therapy_type, started_on, therapist_profiles(users(full_name)), children(first_name)")
     .in("therapist_id", therapistIds)
     .eq("status", "active")
     .order("started_on", { ascending: false });
 
-  return (data ?? []).map((row) => ({
+  return (data ?? []).filter((row) => inTeamScope(scope, row.therapist_id, row.clinic_id ?? null)).map((row) => ({
     id: row.id,
     therapistName:
       (row.therapist_profiles as unknown as { users: { full_name: string } | null } | null)?.users?.full_name ??
@@ -114,25 +147,21 @@ export async function getMyLapsedTeamAssignments(supervisorId: string): Promise<
   // reasoning, needs the therapist's name via the users() embed.
   const supabase = createAdminClient();
 
-  const { data: teamRows } = await supabase
-    .from("supervisor_assignments")
-    .select("therapist_id")
-    .eq("supervisor_id", supervisorId)
-    .eq("status", "active");
-  const therapistIds = (teamRows ?? []).map((r) => r.therapist_id);
+  const scope = await getTeamScope(supabase, supervisorId);
+  const therapistIds = [...scope.keys()];
   if (therapistIds.length === 0) return [];
 
   const { data } = await supabase
     .from("therapist_child_assignments")
     .select(
-      "id, therapy_type, started_on, ended_on, ended_reason, therapist_profiles(users(full_name)), children(first_name)"
+      "id, therapist_id, clinic_id, therapy_type, started_on, ended_on, ended_reason, therapist_profiles(users(full_name)), children(first_name)"
     )
     .in("therapist_id", therapistIds)
     .in("status", ["ended", "expired"])
     .order("ended_on", { ascending: false })
     .limit(50);
 
-  return (data ?? []).map((row) => ({
+  return (data ?? []).filter((row) => inTeamScope(scope, row.therapist_id, row.clinic_id ?? null)).map((row) => ({
     id: row.id,
     therapistName:
       (row.therapist_profiles as unknown as { users: { full_name: string } | null } | null)?.users?.full_name ??

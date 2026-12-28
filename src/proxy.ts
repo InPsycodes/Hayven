@@ -8,6 +8,9 @@ const ROLE_PREFIXES: { prefix: string; role: UserRole }[] = [
   { prefix: "/therapist", role: "therapist" },
   { prefix: "/admin", role: "admin" },
   { prefix: "/supervisor", role: "supervisor" },
+  // Clinic owners and managers (migration 0121). The layout then checks
+  // they own the clinic they are looking at.
+  { prefix: "/clinic", role: "clinic" },
 ];
 
 export async function proxy(request: NextRequest) {
@@ -20,7 +23,11 @@ export async function proxy(request: NextRequest) {
   // written back no matter where the user is -- otherwise the token silently
   // expires on /book, marketing pages, etc. and the next server render
   // bounces them to /login. The role lookup only happens for a role-gated path.
-  const { response, role, isSupervisor } = await updateSupabaseSession(request, Boolean(match));
+  const { response, role, isSupervisor } = await updateSupabaseSession(
+    request,
+    Boolean(match),
+    match?.prefix === "/supervisor"
+  );
 
   if (!match) return response;
 
@@ -31,8 +38,13 @@ export async function proxy(request: NextRequest) {
   // role === "therapist"). Every supervisor is now a therapist granted
   // is_supervisor (migration 0054), who also still passes the /therapist
   // check below and keeps their own dashboard.
+  // /clinic: a clinic manager account, or a therapist who owns a clinic.
   const allowed =
-    match.prefix === "/supervisor" ? role === "therapist" && isSupervisor : role === match.role;
+    match.prefix === "/supervisor"
+      ? role === "therapist" && isSupervisor
+      : match.prefix === "/clinic"
+        ? role === "clinic" || role === "therapist"
+        : role === match.role;
 
   if (!allowed) {
     const loginUrl = new URL("/login", request.url);

@@ -6,7 +6,7 @@
  * needs it.
  */
 
-export type UserRole = "parent" | "therapist" | "admin" | "supervisor";
+export type UserRole = "parent" | "therapist" | "admin" | "supervisor" | "clinic";
 
 export type SessionType = "in_person" | "virtual";
 

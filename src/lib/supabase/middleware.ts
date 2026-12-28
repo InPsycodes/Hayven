@@ -9,7 +9,7 @@ import type { UserRole } from "@/data/types";
  * setAll is a no-op) and, when `resolveRole` is set, also looks up the
  * caller's app role for proxy.ts's route gate.
  */
-export async function updateSupabaseSession(request: NextRequest, resolveRole = true) {
+export async function updateSupabaseSession(request: NextRequest, resolveRole = true, resolveClinicSupervisor = false) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -60,6 +60,19 @@ export async function updateSupabaseSession(request: NextRequest, resolveRole = 
       .single();
     role = (profile?.role as UserRole) ?? null;
     isSupervisor = profile?.is_supervisor === true;
+    // A clinic owner can name a therapist as a supervisor (migration 0121);
+    // same check as getSession (src/lib/auth/session.ts). Only looked up for
+    // the /supervisor gate, so no other page pays for it.
+    if (resolveClinicSupervisor && !isSupervisor && role === "therapist") {
+      const { data, error } = await supabase
+        .from("clinic_members")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .eq("is_supervisor", true)
+        .limit(1);
+      isSupervisor = !error && (data?.length ?? 0) > 0;
+    }
   }
 
   return { response, user, role, isSupervisor };

@@ -125,9 +125,22 @@ export async function addTherapistToClinic(clinicId: string, formData: FormData)
     .update({ clinic_id: clinicId })
     .eq("id", therapistId)
     .is("clinic_id", null)
-    .select("id")
+    .select("id, user_id")
     .maybeSingle();
   if (error || !data) back(clinicId, { error: "Couldn't add that therapist. They may already belong to a clinic." });
+
+  // Also a member of the clinic's workspace (migration 0121), as the
+  // backfill there did for therapists linked before it. Errors are ignored:
+  // before 0121 the table doesn't exist, and the payout link above is what
+  // this action is for.
+  const { data: member } = await admin
+    .from("clinic_members")
+    .select("id")
+    .eq("clinic_id", clinicId)
+    .eq("user_id", data.user_id)
+    .eq("status", "active")
+    .maybeSingle();
+  if (!member) await admin.from("clinic_members").insert({ clinic_id: clinicId, user_id: data.user_id });
 
   await logAuditEvent({ actor: session, action: "clinic.add_therapist", entityType: "clinic", entityId: clinicId });
   revalidateDiscoveryCache();
